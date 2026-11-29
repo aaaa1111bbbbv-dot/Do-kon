@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Xozmag POS — Kassa va Qarz Daftari</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tap-btn:active { transform: scale(0.96); }
+  </style>
+</head>
+<body class="pb-24 select-none">
+
+  <!-- Yuqori Panel -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+          <span class="bg-amber-500 text-slate-950 px-2 py-0.5 rounded text-xs font-black">XOZMAG</span>
+          <span>Kassa & Qarz</span>
+        </h1>
+        <p id="todayDateLabel" class="text-xs text-slate-400 mt-0.5"></p>
+      </div>
+      <button onclick="sendDailyReport(false)" id="btnReport" class="tap-btn bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow flex items-center gap-1.5 transition">
+        <span>✈️</span>
+        <span>Botga Hisobot</span>
+      </button>
+    </div>
+
+    <!-- Kunlik Qisqa Statistika -->
+    <div class="max-w-4xl mx-auto px-4 pb-3 grid grid-cols-4 gap-2 text-center">
+      <div class="bg-slate-800/90 rounded-xl p-2 border border-slate-700/60">
+        <div class="text-[10px] text-slate-400 uppercase">Jami Savdo</div>
+        <div id="statTotalSales" class="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">0</div>
+      </div>
+      <div class="bg-slate-800/90 rounded-xl p-2 border border-slate-700/60">
+        <div class="text-[10px] text-slate-400 uppercase">Click/Karta</div>
+        <div id="statClickSales" class="text-xs sm:text-sm font-bold text-sky-400 mt-0.5">0</div>
+      </div>
+      <div class="bg-slate-800/90 rounded-xl p-2 border border-slate-700/60">
+        <div class="text-[10px] text-slate-400 uppercase">Qarzga</div>
+        <div id="statDebtSales" class="text-xs sm:text-sm font-bold text-amber-400 mt-0.5">0</div>
+      </div>
+      <div class="bg-slate-800/90 rounded-xl p-2 border border-slate-700/60">
+        <div class="text-[10px] text-slate-400 uppercase">Rasxod</div>
+        <div id="statExpense" class="text-xs sm:text-sm font-bold text-rose-400 mt-0.5">0</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Qarz Muddati Ogohlantirish Banneri -->
+  <div id="dueAlertBanner" class="hidden max-w-4xl mx-auto px-4 pt-3">
+    <div class="bg-rose-600 text-white rounded-2xl p-3.5 shadow-lg flex items-start justify-between gap-3">
+      <div class="text-xs sm:text-sm">
+        <div class="font-bold flex items-center gap-1.5">⚠️ Qarzni qaytarish muddati keldi!</div>
+        <div id="dueAlertText" class="mt-1 text-rose-100 leading-snug"></div>
+      </div>
+      <button onclick="switchTab('debts')" class="bg-white text-rose-700 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">Ko‘rish</button>
+    </div>
+  </div>
+
+  <!-- Asosiy Kontent -->
+  <main class="max-w-4xl mx-auto px-4 pt-4">
+
+    <!-- 1. KASSA (SAVDO) BO'LIMI -->
+    <section id="tab-pos" class="space-y-4">
+      <!-- Qidiruv va Tezkor Summa -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex gap-2">
+          <input id="productSearch" oninput="renderProducts()" type="text" placeholder="🔍 Tovar qidirish (masalan: Sement, Kley)..." class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+          <button onclick="openCustomItemModal()" class="tap-btn bg-slate-800 text-white text-xs font-bold px-3.5 rounded-xl shrink-0">+ Boshqa</button>
+        </div>
+
+        <!-- Tovarlar Tugmalari -->
+        <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <!-- Savat (Chek) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <h2 class="font-bold text-sm text-slate-800">🛒 Savat (Tovar ustiga bosing — soni oshadi)</h2>
+          <button onclick="clearCart()" class="text-xs text-rose-500 font-semibold">Tozalash</button>
+        </div>
+
+        <div id="cartList" class="divide-y divide-slate-100 my-2 max-h-60 overflow-y-auto">
+          <p class="text-xs text-slate-400 text-center py-6">Savat bo‘sh. Yuqoridan tovar tanlang.</p>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 mt-2">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-slate-600">Jami to‘lov:</span>
+            <span id="cartTotal" class="text-xl font-black text-slate-900">0 so‘m</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="checkout('naqd')" class="tap-btn bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">
+              💵 Naqd
+            </button>
+            <button onclick="checkout('click')" class="tap-btn bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">
+              💳 Click / Karta
+            </button>
+            <button onclick="openDebtCheckoutModal()" class="tap-btn bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">
+              📝 Qarzga
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. QARZ DAFTARI BO'LIMI -->
+    <section id="tab-debts" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-bold text-base text-slate-800">📒 Qarz Daftari</h2>
+            <p class="text-xs text-slate-500">Jami faol qarzlar: <span id="totalActiveDebt" class="font-bold text-rose-600">0 so‘m</span></p>
+          </div>
+          <button onclick="openDirectDebtModal()" class="tap-btn bg-amber-500 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl">+ Yangi Qarz</button>
+        </div>
+
+        <div id="debtList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- 3. RASXOD VA KIRIM BO'LIMI -->
+    <section id="tab-finance" class="hidden space-y-4">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <!-- Rasxod qo'shish -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <h2 class="font-bold text-sm text-rose-600">➖ Rasxod (Xarajat) kiritish</h2>
+          <input id="expReason" type="text" placeholder="Nima uchun? (Masalan: Obed, Yo‘l kira, Yuk tushirish)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <input id="expAmount" type="number" placeholder="Summa (so‘m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <button onclick="addExpense()" class="tap-btn w-full bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">Rasxodni saqlash</button>
+        </div>
+
+        <!-- Tovar Kirimi qo'shish -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <h2 class="font-bold text-sm text-indigo-600">📦 Tovar Kirimi (Yuk keldi)</h2>
+          <input id="incNote" type="text" placeholder="Kelgan tovarlar (Masalan: 50 qop sement, kraska)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <input id="incAmount" type="number" placeholder="Jami kirim summasi (so‘m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <button onclick="addIncomeStock()" class="tap-btn w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm">Kirimni saqlash</button>
+        </div>
+      </div>
+
+      <!-- Bugungi Rasxod va Kirimlar ro'yxati -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <h3 class="font-bold text-sm text-slate-800 mb-2">📋 Bugungi Rasxod va Kirimlar</h3>
+        <div id="financeHistoryList" class="divide-y divide-slate-100 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- 4. TOVARLAR BAZASI VA BOT SOZLAMALARI -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <!-- Telegram Bot Sozlamalari -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <h2 class="font-bold text-base text-slate-800">🤖 Telegram Bot Sozlamalari</h2>
+        <p class="text-xs text-slate-500">Kunlik hisobot va qarz muddati kelganlar haqida avtomatik xabar shu botga boradi.</p>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Bot Token (BotFather dan olingan)</label>
+          <input id="botTokenInput" type="text" placeholder="Masalan: 7123456789:AAH..." class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Chat ID (O‘zingiz yoki guruh ID si)</label>
+          <input id="chatIdInput" type="text" placeholder="Masalan: 987654321" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <button onclick="saveBotSettings()" class="tap-btn flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Sozlamani Saqlash</button>
+          <button onclick="testBotConnection()" class="tap-btn bg-sky-100 text-sky-700 font-bold px-4 py-2.5 rounded-xl text-sm">Tekshirish</button>
+        </div>
+      </div>
+
+      <!-- Xozmag Tovarlar Katalogini Boshqarish -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <h2 class="font-bold text-base text-slate-800">🛠️ Xozmag Tovarlarini Qo‘shish / Tahrirlash</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="newProdName" type="text" placeholder="Tovar nomi (Masalan: Sement 50kg)" class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm outline-none" />
+          <input id="newProdPrice" type="number" placeholder="Narxi (so‘m)" class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm outline-none" />
+          <button onclick="addNewProduct()" class="tap-btn bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">+ Tovar Qo‘shish</button>
+        </div>
+        <div id="manageProductList" class="divide-y divide-slate-100 max-h-60 overflow-y-auto pt-2"></div>
+      </div>
+
+      <!-- Bugungi Savdolar Tarixi va Zaxira (Backup) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-slate-800">🧾 Bugungi Savdo Cheklari</h2>
+          <button onclick="resetTodaySales()" class="text-xs text-rose-600 font-semibold">Yangi kunni boshlash</button>
+        </div>
+        <div id="salesHistoryList" class="divide-y divide-slate-100 max-h-60 overflow-y-auto text-xs"></div>
+
+        <div class="border-t border-slate-200 pt-3 flex gap-2">
+          <button onclick="exportBackup()" class="tap-btn flex-1 bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs">⬇️ Bazani Yuklab Olish</button>
+          <label class="tap-btn flex-1 bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs text-center cursor-pointer">
+            ⬆️ Bazani Tiklash
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pastki Navigatsiya Menyusi -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 text-center py-1.5">
+      <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn text-amber-600 font-bold flex flex-col items-center py-1 text-xs">
+        <span class="text-lg">🛒</span>
+        <span>Kassa</span>
+      </button>
+      <button onclick="switchTab('debts')" id="nav-debts" class="nav-btn text-slate-500 font-medium flex flex-col items-center py-1 text-xs relative">
+        <span class="text-lg">📒</span>
+        <span>Qarzlar</span>
+        <span id="debtBadge" class="hidden absolute top-0.5 right-6 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('finance')" id="nav-finance" class="nav-btn text-slate-500 font-medium flex flex-col items-center py-1 text-xs">
+        <span class="text-lg">💸</span>
+        <span>Rasxod/Kirim</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn text-slate-500 font-medium flex flex-col items-center py-1 text-xs">
+        <span class="text-lg">⚙️</span>
+        <span>Sozlama</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: Qarzga Rasmiylashtirish -->
+  <div id="debtModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="font-bold text-base text-slate-900">📝 Qarzga yozish</h3>
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Qarz oluvchining Ism-Familiyasi *</label>
+        <input id="debtorName" type="text" placeholder="Masalan: Karimov Sardor" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Telefon raqami *</label>
+        <input id="debtorPhone" type="tel" placeholder="+998 90 123 45 67" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Qarz summasi (so‘m) *</label>
+        <input id="debtorAmount" type="number" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Olgan tovarlari / Izoh</label>
+        <input id="debtorNote" type="text" placeholder="Masalan: 2 qop sement, samorez" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Qaytarish sanasi (Muddat) *</label>
+        <input id="debtorDueDate" type="date" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeDebtModal()" class="flex-1 bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm">Bekor qilish</button>
+        <button onclick="saveDebtRecord()" class="flex-1 bg-amber-500 text-slate-950 font-bold py-2.5 rounded-xl text-sm">Qarzni Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Ro'yxatda yo'q tezkor tovar -->
+  <div id="customItemModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="font-bold text-base text-slate-900">➕ Boshqa tovar qo‘shish</h3>
+      <input id="customName" type="text" placeholder="Tovar nomi (Masalan: Shlang 10m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      <input id="customPrice" type="number" placeholder="Narxi (so‘m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      <div class="flex gap-2 pt-1">
+        <button onclick="document.getElementById('customItemModal').classList.add('hidden')" class="flex-1 bg-slate-200 font-bold py-2.5 rounded-xl text-sm">Yopish</button>
+        <button onclick="addCustomItemToCart()" class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Savatga qo‘shish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bildirishnoma (Toast) -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    // Boshlang'ich Xozmag tovarlari
+    const DEFAULT_PRODUCTS = [
+      { id: 1, name: "Sement 50kg", price: 42000 },
+      { id: 2, name: "Kraska 3kg", price: 65000 },
+      { id: 3, name: "Kafel kley 25kg", price: 38000 },
+      { id: 4, name: "Samorez (pachka)", price: 18000 },
+      { id: 5, name: "LED Lampochka 15W", price: 12000 },
+      { id: 6, name: "Rozetka 2-lik", price: 15000 },
+      { id: 7, name: "Cho‘tka (Kist)", price: 10000 },
+      { id: 8, name: "Truba PPR 20mm", price: 9000 },
+      { id: 9, name: "Super Kley", price: 5000 },
+      { id: 10, name: "Eshik qulfi", price: 55000 },
+      { id: 11, name: "Izolenta", price: 6000 },
+      { id: 12, name: "Shpaklyovka 20kg", price: 35000 }
+    ];
+
+    // Ma'lumotlarni yuklash
+    let state = JSON.parse(localStorage.getItem("xozmag_pos_v1")) || {
+      products: DEFAULT_PRODUCTS,
+      sales: [],
+      debts: [],
+      expenses: [],
+      incomes: [],
+      botToken: "",
+      chatId: "",
+      notifiedLog: {}
+    };
+
+    let cart = [];
+    let debtFromCart = false;
+
+    function saveState() {
+      localStorage.setItem("xozmag_pos_v1", JSON.stringify(state));
+      renderAll();
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().slice(0, 10);
+    }
+
+    function formatMoney(num) {
+      return Number(num || 0).toLocaleString("ru-RU") + " so‘m";
+    }
+
+    function formatShortMoney(num) {
+      return Number(num || 0).toLocaleString("ru-RU");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      setTimeout(() => el.classList.add("opacity-0"), 2400);
+    }
+
+    // Tab almashtirish
+    function switchTab(tab) {
+      ["pos", "debts", "finance", "settings"].forEach(t => {
+        document.getElementById("tab-" + t).classList.add("hidden");
+        const nav = document.getElementById("nav-" + t);
+        nav.classList.remove("text-amber-600", "font-bold");
+        nav.classList.add("text-slate-500", "font-medium");
+      });
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      const activeNav = document.getElementById("nav-" + tab);
+      activeNav.classList.remove("text-slate-500", "font-medium");
+      activeNav.classList.add("text-amber-600", "font-bold");
+    }
+
+    // Tovarlarni chizish (bosilganda savatga qo'shiladi)
+    function renderProducts() {
+      const q = document.getElementById("productSearch").value.toLowerCase().trim();
+      const grid = document.getElementById("productGrid");
+      const filtered = state.products.filter(p => p.name.toLowerCase().includes(q));
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-4">Tovar topilmadi</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const inCart = cart.find(c => c.id === p.id);
+        const badge = inCart ? `<span class="bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">${inCart.qty}x</span>` : "";
+        return `
+          <button onclick="addToCart(${p.id})" class="tap-btn text-left bg-slate-50 hover:bg-amber-50 border ${inCart ? 'border-amber-400 bg-amber-50/60' : 'border-slate-200'} rounded-xl p-2.5 transition flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-1">
+              <span class="text-xs font-bold text-slate-800 leading-tight">${p.name}</span>
+              ${badge}
+            </div>
+            <span class="text-xs font-semibold text-emerald-700 mt-1.5">${formatShortMoney(p.price)}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // Savatga qo'shish (2 marta bossa 2ta bo'ladi)
+    function addToCart(productId) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+      const existing = cart.find(c => c.id === productId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+      }
+      renderCart();
+      renderProducts();
+    }
+
+    function addCustomItemToCart() {
+      const name = document.getElementById("customName").value.trim();
+      const price = Number(document.getElementById("customPrice").value);
+      if (!name || price <= 0) return showToast("Nomi va narxini kiriting!");
+      cart.push({ id: Date.now(), name, price, qty: 1 });
+      document.getElementById("customName").value = "";
+      document.getElementById("customPrice").value = "";
+      document.getElementById("customItemModal").classList.add("hidden");
+      renderCart();
+    }
+
+    function changeQty(idx, delta) {
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+      renderProducts();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+      renderProducts();
+    }
+
+    function renderCart() {
+      const list = document.getElementById("cartList");
+      const totalEl = document.getElementById("cartTotal");
+      if (!cart.length) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Savat bo‘sh. Yuqoridan tovar tanlang.</p>`;
+        totalEl.textContent = "0 so‘m";
+        return;
+      }
+      let total = 0;
+      list.innerHTML = cart.map((item, idx) => {
+        const sub = item.price * item.qty;
+        total += sub;
+        return `
+          <div class="py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-800 truncate">${item.name}</div>
+              <div class="text-[11px] text-slate-500">${formatShortMoney(item.price)} x ${item.qty} = <b class="text-slate-800">${formatShortMoney(sub)}</b></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="changeQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-slate-100 font-bold text-slate-700">−</button>
+              <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+              <button onclick="changeQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-slate-100 font-bold text-slate-700">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      totalEl.textContent = formatMoney(total);
+    }
+
+    // Naqd yoki Click savdo
+    function checkout(type) {
+      if (!cart.length) return showToast("Avval savatga tovar qo‘shing!");
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const itemsText = cart.map(i => `${i.name} (${i.qty}x)`).join(", ");
+      state.sales.unshift({
+        id: Date.now(),
+        date: getTodayISO(),
+        time: new Date().toTimeString().slice(0, 5),
+        type: type, // 'naqd' | 'click' | 'qarz'
+        amount: total,
+        items: itemsText
+      });
+      cart = [];
+      saveState();
+      showToast(type === "click" ? "✅ Click savdo saqlandi!" : "✅ Naqd savdo saqlandi!");
+    }
+
+    // Qarzga sotish modali
+    function openDebtCheckoutModal() {
+      if (!cart.length) return showToast("Avval savatga tovar qo‘shing!");
+      debtFromCart = true;
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const itemsText = cart.map(i => `${i.name} (${i.qty}x)`).join(", ");
+      document.getElementById("debtorName").value = "";
+      document.getElementById("debtorPhone").value = "+998 ";
+      document.getElementById("debtorAmount").value = total;
+      document.getElementById("debtorNote").value = itemsText;
+      document.getElementById("debtorDueDate").value = getTodayISO();
+      document.getElementById("debtModal").classList.remove("hidden");
+    }
+
+    function openDirectDebtModal() {
+      debtFromCart = false;
+      document.getElementById("debtorName").value = "";
+      document.getElementById("debtorPhone").value = "+998 ";
+      document.getElementById("debtorAmount").value = "";
+      document.getElementById("debtorNote").value = "";
+      document.getElementById("debtorDueDate").value = getTodayISO();
+      document.getElementById("debtModal").classList.remove("hidden");
+    }
+
+    function closeDebtModal() {
+      document.getElementById("debtModal").classList.add("hidden");
+    }
+
+    function saveDebtRecord() {
+      const name = document.getElementById("debtorName").value.trim();
+      const phone = document.getElementById("debtorPhone").value.trim();
+      const amount = Number(document.getElementById("debtorAmount").value);
+      const note = document.getElementById("debtorNote").value.trim();
+      const dueDate = document.getElementById("debtorDueDate").value;
+
+      if (!name || !phone || amount <= 0 || !dueDate) {
+        return showToast("Ism, telefon, summa va sanani kiriting!");
+      }
+
+      const today = getTodayISO();
+      state.debts.unshift({
+        id: Date.now(),
+        name,
+        phone,
+        amount,
+        note,
+        createdDate: today,
+        dueDate,
+        paid: false
+      });
+
+      // Bugungi savdoga ham "qarz" sifatida yozamiz
+      state.sales.unshift({
+        id: Date.now() + 1,
+        date: today,
+        time: new Date().toTimeString().slice(0, 5),
+        type: "qarz",
+        amount,
+        items: `Qarz: ${name} (${note || "Tovar"})`
+      });
+
+      if (debtFromCart) cart = [];
+      closeDebtModal();
+      saveState();
+      showToast("📝 Qarz daftarga yozildi!");
+      checkAndAutoNotifyDueDebts();
+    }
+
+    // Qarzni yopish (to'landi)
+    function markDebtPaid(id) {
+      const d = state.debts.find(x => x.id === id);
+      if (!d) return;
+      d.paid = true;
+      d.paidDate = getTodayISO();
+      saveState();
+      showToast("✅ Qarz uzildi deb belgilandi!");
+    }
+
+    function deleteDebt(id) {
+      state.debts = state.debts.filter(x => x.id !== id);
+      saveState();
+    }
+
+    // Rasxod va Kirim
+    function addExpense() {
+      const reason = document.getElementById("expReason").value.trim();
+      const amount = Number(document.getElementById("expAmount").value);
+      if (!reason || amount <= 0) return showToast("Sabab va summani kiriting!");
+      state.expenses.unshift({
+        id: Date.now(),
+        date: getTodayISO(),
+        time: new Date().toTimeString().slice(0, 5),
+        reason,
+        amount
+      });
+      document.getElementById("expReason").value = "";
+      document.getElementById("expAmount").value = "";
+      saveState();
+      showToast("➖ Rasxod saqlandi!");
+    }
+
+    function addIncomeStock() {
+      const note = document.getElementById("incNote").value.trim();
+      const amount = Number(document.getElementById("incAmount").value);
+      if (!note || amount <= 0) return showToast("Tovar nomi va summani kiriting!");
+      state.incomes.unshift({
+        id: Date.now(),
+        date: getTodayISO(),
+        time: new Date().toTimeString().slice(0, 5),
+        note,
+        amount
+      });
+      document.getElementById("incNote").value = "";
+      document.getElementById("incAmount").value = "";
+      saveState();
+      showToast("📦 Tovar kirimi saqlandi!");
+    }
+
+    // Katalogga yangi tovar qo'shish
+    function addNewProduct() {
+      const name = document.getElementById("newProdName").value.trim();
+      const price = Number(document.getElementById("newProdPrice").value);
+      if (!name || price <= 0) return showToast("Tovar nomi va narxini kiriting!");
+      state.products.unshift({ id: Date.now(), name, price });
+      document.getElementById("newProdName").value = "";
+      document.getElementById("newProdPrice").value = "";
+      saveState();
+      showToast("✅ Tovar katalogga qo‘shildi!");
+    }
+
+    function deleteProduct(id) {
+      state.products = state.products.filter(p => p.id !== id);
+      saveState();
+    }
+
+    // Telegram Botga xabar yuborish funksiyasi
+    async function sendTelegramMessage(text) {
+      if (!state.botToken || !state.chatId) return false;
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${state.botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: state.chatId,
+            text: text,
+            parse_mode: "HTML"
+          })
+        });
+        const data = await res.json();
+        return data.ok === true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Qarz muddati kelganlarni tekshirish va BOTGA AVTOMATIK YUBORISH
+    async function checkAndAutoNotifyDueDebts() {
+      const today = getTodayISO();
+      const dueDebts = state.debts.filter(d => !d.paid && d.dueDate <= today);
+      const banner = document.getElementById("dueAlertBanner");
+      const bannerText = document.getElementById("dueAlertText");
+      const badge = document.getElementById("debtBadge");
+
+      if (dueDebts.length > 0) {
+        banner.classList.remove("hidden");
+        badge.classList.remove("hidden");
+        badge.textContent = dueDebts.length;
+        bannerText.innerHTML = dueDebts.map(d =>
+          `• <b>${d.name}</b> (${d.phone}) — <b>${formatMoney(d.amount)}</b> (Muddat: ${d.dueDate})`
+        ).join("<br>");
+      } else {
+        banner.classList.add("hidden");
+        badge.classList.add("hidden");
+      }
+
+      // Telegram botga avtomatik ogohlantirish (kuniga 1 marta har bir qarzdor uchun)
+      if (!state.botToken || !state.chatId) return;
+      for (const d of dueDebts) {
+        const logKey = `${d.id}_${today}`;
+        if (!state.notifiedLog[logKey]) {
+          const msg =
+            `⚠️ <b>QARZ QAYTARISH MUDDATI KELDI!</b>\n\n` +
+            `👤 <b>Mijoz:</b> ${d.name}\n` +
+            `📞 <b>Telefon:</b> ${d.phone}\n` +
+            `💰 <b>Qarz summasi:</b> ${formatMoney(d.amount)}\n` +
+            `📦 <b>Olgan tovari:</b> ${d.note || "Ko‘rsatilmagan"}\n` +
+            `📅 <b>Qaytarish sanasi:</b> ${d.dueDate}`;
+          const ok = await sendTelegramMessage(msg);
+          if (ok) {
+            state.notifiedLog[logKey] = true;
+            localStorage.setItem("xozmag_pos_v1", JSON.stringify(state));
+          }
+        }
+      }
+    }
+
+    // Kunlik Aniq Hisobotni Botga Yuborish
+    async function sendDailyReport(isAuto = false) {
+      if (!state.botToken || !state.chatId) {
+        if (!isAuto) {
+          showToast("⚠️ Avval Sozlama bo‘limida Bot Token va Chat ID kiriting!");
+          switchTab("settings");
+        }
+        return;
+      }
+
+      const today = getTodayISO();
+      const todaySales = state.sales.filter(s => s.date === today);
+      const todayExpenses = state.expenses.filter(e => e.date === today);
+      const todayIncomes = state.incomes.filter(i => i.date === today);
+      const todayNewDebts = state.debts.filter(d => d.createdDate === today);
+
+      const naqdSum = todaySales.filter(s => s.type === "naqd").reduce((a, b) => a + b.amount, 0);
+      const clickSum = todaySales.filter(s => s.type === "click").reduce((a, b) => a + b.amount, 0);
+      const qarzSum = todaySales.filter(s => s.type === "qarz").reduce((a, b) => a + b.amount, 0);
+      const totalSavdo = naqdSum + clickSum + qarzSum;
+
+      const totalRasxod = todayExpenses.reduce((a, b) => a + b.amount, 0);
+      const totalKirim = todayIncomes.reduce((a, b) => a + b.amount, 0);
+      const sofNaqdKassa = naqdSum - totalRasxod;
+
+      let expenseLines = todayExpenses.length
+        ? todayExpenses.map(e => `  • ${e.reason}: -${formatMoney(e.amount)}`).join("\n")
+        : "  • Yo‘q";
+
+      let debtLines = todayNewDebts.length
+        ? todayNewDebts.map(d => `  • ${d.name} (${d.phone}) — ${formatMoney(d.amount)} [Muddat: ${d.dueDate}]`).join("\n")
+        : "  • Yo‘q";
+
+      const reportText =
+        `📊 <b>XOZMAG KUNLIK HISOBOT (${today})</b>\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `💰 <b>Jami Savdo:</b> ${formatMoney(totalSavdo)}\n` +
+        `   💵 Naqd savdo: ${formatMoney(naqdSum)}\n` +
+        `   💳 Click / Karta: ${formatMoney(clickSum)}\n` +
+        `   📝 Qarzga savdo: ${formatMoney(qarzSum)}\n\n` +
+        `➖ <b>Jami Rasxod:</b> ${formatMoney(totalRasxod)}\n` +
+        `${expenseLines}\n\n` +
+        `📦 <b>Tovar Kirimi (Yuk):</b> ${formatMoney(totalKirim)}\n\n` +
+        `📒 <b>Bugun Qarz Olganlar:</b>\n` +
+        `${debtLines}\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `🏦 <b>Kassadagi Sof Naqd Pul:</b> <b>${formatMoney(sofNaqdKassa)}</b>`;
+
+      const btn = document.getElementById("btnReport");
+      btn.disabled = true;
+      btn.opacity = 0.6;
+      const sent = await sendTelegramMessage(reportText);
+      btn.disabled = false;
+      btn.opacity = 1;
+
+      if (sent) {
+        showToast("✈️ Kunlik hisobot Telegram botga yuborildi!");
+      } else {
+        showToast("❌ Xatolik! Token yoki Chat ID ni tekshiring.");
+      }
+    }
+
+    // Bot sozlamalari
+    function saveBotSettings() {
+      state.botToken = document.getElementById("botTokenInput").value.trim();
+      state.chatId = document.getElementById("chatIdInput").value.trim();
+      saveState();
+      showToast("✅ Bot sozlamalari saqlandi!");
+      checkAndAutoNotifyDueDebts();
+    }
+
+    async function testBotConnection() {
+      saveBotSettings();
+      const ok = await sendTelegramMessage("✅ <b>Xozmag Kassa ilovasi botga muvaffaqiyatli ulandi!</b>");
+      showToast(ok ? "✅ Botga test xabari bordi!" : "❌ Ulanmadi! Token/ID xato.");
+    }
+
+    function resetTodaySales() {
+      if (!confirm("Bugungi savdo va rasxodlarni tozalab yangi kun boshlaysizmi? (Qarzlar saqlanib qoladi)")) return;
+      const today = getTodayISO();
+      state.sales = state.sales.filter(s => s.date !== today);
+      state.expenses = state.expenses.filter(e => e.date !== today);
+      state.incomes = state.incomes.filter(i => i.date !== today);
+      saveState();
+      showToast("🔄 Yangi kun ochildi!");
+    }
+
+    // Zaxira nusxa (Backup)
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `xozmag-baza-${getTodayISO()}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          state = JSON.parse(e.target.result);
+          saveState();
+          showToast("✅ Baza muvaffaqiyatli tiklandi!");
+        } catch {
+          showToast("❌ Fayl noto‘g‘ri!");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Barcha UI qismlarini yangilash
+    function renderAll() {
+      const today = getTodayISO();
+      document.getElementById("todayDateLabel").textContent = `Bugungi sana: ${today}`;
+
+      // Statistika
+      const todaySales = state.sales.filter(s => s.date === today);
+      const totalSavdo = todaySales.reduce((a, b) => a + b.amount, 0);
+      const clickSavdo = todaySales.filter(s => s.type === "click").reduce((a, b) => a + b.amount, 0);
+      const qarzSavdo = todaySales.filter(s => s.type === "qarz").reduce((a, b) => a + b.amount, 0);
+      const totalRasxod = state.expenses.filter(e => e.date === today).reduce((a, b) => a + b.amount, 0);
+
+      document.getElementById("statTotalSales").textContent = formatShortMoney(totalSavdo);
+      document.getElementById("statClickSales").textContent = formatShortMoney(clickSavdo);
+      document.getElementById("statDebtSales").textContent = formatShortMoney(qarzSavdo);
+      document.getElementById("statExpense").textContent = formatShortMoney(totalRasxod);
+
+      renderProducts();
+      renderCart();
+
+      // Qarzlar ro'yxati
+      const activeDebts = state.debts.filter(d => !d.paid);
+      const totalDebtSum = activeDebts.reduce((a, b) => a + b.amount, 0);
+      document.getElementById("totalActiveDebt").textContent = formatMoney(totalDebtSum);
+
+      const debtList = document.getElementById("debtList");
+      if (!state.debts.length) {
+        debtList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Hozircha qarzlar yo‘q.</p>`;
+      } else {
+        debtList.innerHTML = state.debts.map(d => {
+          const isOverdue = !d.paid && d.dueDate <= today;
+          return `
+            <div class="border ${d.paid ? 'border-slate-200 bg-slate-50 opacity-60' : isOverdue ? 'border-rose-400 bg-rose-50/60' : 'border-slate-200 bg-white'} rounded-xl p-3 flex items-start justify-between gap-2">
+              <div class="space-y-0.5">
+                <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <span>${d.name}</span>
+                  ${isOverdue ? '<span class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded">MUDDAT KELDI</span>' : ''}
+                  ${d.paid ? '<span class="bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded">TO‘LANDI</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-600">📞 <a href="tel:${d.phone}" class="underline font-medium">${d.phone}</a></div>
+                <div class="text-xs text-slate-500">📦 ${d.note || "Tovar"}</div>
+                <div class="text-xs font-semibold ${isOverdue ? 'text-rose-700' : 'text-slate-600'}">📅 Qaytarish sanasi: ${d.dueDate}</div>
+              </div>
+              <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
+                <div class="font-black text-sm text-slate-900">${formatMoney(d.amount)}</div>
+                ${!d.paid ? `<button onclick="markDebtPaid(${d.id})" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Uzildi ✓</button>` : ''}
+                <button onclick="deleteDebt(${d.id})" class="text-[11px] text-slate-400 hover:text-rose-600">O‘chirish</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Rasxod va Kirimlar tarixi
+      const finList = document.getElementById("financeHistoryList");
+      const todayExp = state.expenses.filter(e => e.date === today).map(e => ({ ...e, kind: "exp" }));
+      const todayInc = state.incomes.filter(i => i.date === today).map(i => ({ ...i, kind: "inc" }));
+      const combined = [...todayExp, ...todayInc].sort((a, b) => b.id - a.id);
+
+      finList.innerHTML = combined.length
+        ? combined.map(item => `
+            <div class="py-2 flex items-center justify-between">
+              <div>
+                <span class="text-xs font-bold ${item.kind === 'exp' ? 'text-rose-600' : 'text-indigo-600'}">
+                  ${item.kind === 'exp' ? '➖ Rasxod:' : '📦 Kirim:'}
+                </span>
+                <span class="text-xs text-slate-700">${item.reason || item.note}</span>
+                <span class="text-[10px] text-slate-400 ml-1">(${item.time})</span>
+              </div>
+              <span class="text-xs font-bold ${item.kind === 'exp' ? 'text-rose-600' : 'text-indigo-600'}">
+                ${item.kind === 'exp' ? '-' : '+'}${formatMoney(item.amount)}
+              </span>
+            </div>
+          `).join("")
+        : `<p class="text-xs text-slate-400 text-center py-4">Bugun rasxod yoki kirim kiritilmagan.</p>`;
+
+      // Sozlamalar: Bot va Katalog
+      document.getElementById("botTokenInput").value = state.botToken || "";
+      document.getElementById("chatIdInput").value = state.chatId || "";
+
+      document.getElementById("manageProductList").innerHTML = state.products.map(p => `
+        <div class="py-2 flex items-center justify-between text-xs">
+          <div>
+            <span class="font-bold text-slate-800">${p.name}</span>
+            <span class="text-slate-500 ml-2">${formatMoney(p.price)}</span>
+          </div>
+          <button onclick="deleteProduct(${p.id})" class="text-rose-500 font-semibold">O‘chirish</button>
+        </div>
+      `).join("");
+
+      // Bugungi savdo cheklari
+      document.getElementById("salesHistoryList").innerHTML = todaySales.length
+        ? todaySales.map(s => `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold uppercase text-[10px] px-1.5 py-0.5 rounded ${s.type === 'naqd' ? 'bg-emerald-100 text-emerald-700' : s.type === 'click' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}">${s.type}</span>
+                <span class="text-slate-700 ml-1">${s.items}</span>
+                <span class="text-slate-400">(${s.time})</span>
+              </div>
+              <span class="font-bold text-slate-900 shrink-0">${formatMoney(s.amount)}</span>
+            </div>
+          `).join("")
+        : `<p class="text-slate-400 text-center py-3">Bugun hali savdo qilinmadi.</p>`;
+    }
+
+    // Ilova ishga tushganda
+    renderAll();
+    checkAndAutoNotifyDueDebts();
+    // Har 5 daqiqada qarz muddatini avtomatik tekshirib turadi
+    setInterval(checkAndAutoNotifyDueDebts, 300000);
+  </script>
+</body>
+</html>
