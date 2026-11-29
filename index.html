@@ -9,8 +9,6 @@
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .tap-btn:active { transform: scale(0.96); }
   </style>
 </head>
@@ -130,24 +128,21 @@
     <!-- 3. RASXOD VA KIRIM BO'LIMI -->
     <section id="tab-finance" class="hidden space-y-4">
       <div class="grid sm:grid-cols-2 gap-4">
-        <!-- Rasxod qo'shish -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
           <h2 class="font-bold text-sm text-rose-600">➖ Rasxod (Xarajat) kiritish</h2>
-          <input id="expReason" type="text" placeholder="Nima uchun? (Masalan: Obed, Yo‘l kira, Yuk tushirish)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <input id="expReason" type="text" placeholder="Nima uchun? (Masalan: Obed, Yo‘l kira)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
           <input id="expAmount" type="number" placeholder="Summa (so‘m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
           <button onclick="addExpense()" class="tap-btn w-full bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">Rasxodni saqlash</button>
         </div>
 
-        <!-- Tovar Kirimi qo'shish -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
           <h2 class="font-bold text-sm text-indigo-600">📦 Tovar Kirimi (Yuk keldi)</h2>
-          <input id="incNote" type="text" placeholder="Kelgan tovarlar (Masalan: 50 qop sement, kraska)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <input id="incNote" type="text" placeholder="Kelgan tovarlar (Masalan: 50 qop sement)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
           <input id="incAmount" type="number" placeholder="Jami kirim summasi (so‘m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
           <button onclick="addIncomeStock()" class="tap-btn w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm">Kirimni saqlash</button>
         </div>
       </div>
 
-      <!-- Bugungi Rasxod va Kirimlar ro'yxati -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
         <h3 class="font-bold text-sm text-slate-800 mb-2">📋 Bugungi Rasxod va Kirimlar</h3>
         <div id="financeHistoryList" class="divide-y divide-slate-100 text-sm"></div>
@@ -156,10 +151,9 @@
 
     <!-- 4. TOVARLAR BAZASI VA BOT SOZLAMALARI -->
     <section id="tab-settings" class="hidden space-y-4">
-      <!-- Telegram Bot Sozlamalari -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <h2 class="font-bold text-base text-slate-800">🤖 Telegram Bot Sozlamalari</h2>
-        <p class="text-xs text-slate-500">Kunlik hisobot va qarz muddati kelganlar haqida avtomatik xabar shu botga boradi.</p>
+        <p class="text-xs text-slate-500">Har bir savdo spiskasi (cheki), kunlik hisobot va qarz eslatmalari avtomatik shu botga boradi.</p>
         <div>
           <label class="text-xs font-semibold text-slate-600">Bot Token (BotFather dan olingan)</label>
           <input id="botTokenInput" type="text" placeholder="Masalan: 7123456789:AAH..." class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
@@ -276,7 +270,6 @@
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
   <script>
-    // Boshlang'ich Xozmag tovarlari
     const DEFAULT_PRODUCTS = [
       { id: 1, name: "Sement 50kg", price: 42000 },
       { id: 2, name: "Kraska 3kg", price: 65000 },
@@ -292,7 +285,6 @@
       { id: 12, name: "Shpaklyovka 20kg", price: 35000 }
     ];
 
-    // Ma'lumotlarni yuklash
     let state = JSON.parse(localStorage.getItem("xozmag_pos_v1")) || {
       products: DEFAULT_PRODUCTS,
       sales: [],
@@ -330,10 +322,9 @@
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("opacity-0");
-      setTimeout(() => el.classList.add("opacity-0"), 2400);
+      setTimeout(() => el.classList.add("opacity-0"), 2500);
     }
 
-    // Tab almashtirish
     function switchTab(tab) {
       ["pos", "debts", "finance", "settings"].forEach(t => {
         document.getElementById("tab-" + t).classList.add("hidden");
@@ -347,7 +338,6 @@
       activeNav.classList.add("text-amber-600", "font-bold");
     }
 
-    // Tovarlarni chizish (bosilganda savatga qo'shiladi)
     function renderProducts() {
       const q = document.getElementById("productSearch").value.toLowerCase().trim();
       const grid = document.getElementById("productGrid");
@@ -373,7 +363,6 @@
       }).join("");
     }
 
-    // Savatga qo'shish (2 marta bossa 2ta bo'ladi)
     function addToCart(productId) {
       const prod = state.products.find(p => p.id === productId);
       if (!prod) return;
@@ -385,6 +374,10 @@
       }
       renderCart();
       renderProducts();
+    }
+
+    function openCustomItemModal() {
+      document.getElementById("customItemModal").classList.remove("hidden");
     }
 
     function addCustomItemToCart() {
@@ -440,22 +433,57 @@
       totalEl.textContent = formatMoney(total);
     }
 
+    // Mijoz olgan tovarlar spiskasini (chekini) avtomatik Telegram botga yuborish
+    async function sendReceiptToBot(itemsSnapshot, totalAmount, paymentType, extraInfo = "") {
+      if (!state.botToken || !state.chatId || !itemsSnapshot.length) return;
+      const today = getTodayISO();
+      const timeNow = new Date().toTimeString().slice(0, 5);
+
+      const typeLabel =
+        paymentType === "naqd" ? "💵 Naqd pul" :
+        paymentType === "click" ? "💳 Click / Karta" :
+        "📝 Qarzga";
+
+      const lines = itemsSnapshot.map((item, index) => {
+        const rowSum = item.price * item.qty;
+        return `${index + 1}. <b>${item.name}</b>\n    ${item.qty} x ${formatShortMoney(item.price)} = <b>${formatMoney(rowSum)}</b>`;
+      }).join("\n");
+
+      const receiptMsg =
+        `🧾 <b>XOZMAG — SOTILGAN TOVARLAR SPISKASI</b>\n` +
+        `📅 Sana: ${today} | 🕒 Vaqt: ${timeNow}\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `${lines}\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `💰 <b>JAMI SUMMA: ${formatMoney(totalAmount)}</b>\n` +
+        `📌 To‘lov turi: <b>${typeLabel}</b>` +
+        (extraInfo ? `\n${extraInfo}` : "");
+
+      await sendTelegramMessage(receiptMsg);
+    }
+
     // Naqd yoki Click savdo
-    function checkout(type) {
+    async function checkout(type) {
       if (!cart.length) return showToast("Avval savatga tovar qo‘shing!");
-      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const itemsText = cart.map(i => `${i.name} (${i.qty}x)`).join(", ");
+      const cartSnapshot = cart.map(i => ({ ...i }));
+      const total = cartSnapshot.reduce((s, i) => s + i.price * i.qty, 0);
+      const itemsText = cartSnapshot.map(i => `${i.name} (${i.qty}x)`).join(", ");
+
       state.sales.unshift({
         id: Date.now(),
         date: getTodayISO(),
         time: new Date().toTimeString().slice(0, 5),
-        type: type, // 'naqd' | 'click' | 'qarz'
+        type: type,
         amount: total,
         items: itemsText
       });
+
       cart = [];
       saveState();
-      showToast(type === "click" ? "✅ Click savdo saqlandi!" : "✅ Naqd savdo saqlandi!");
+      showToast(type === "click" ? "✅ Click savdo saqlandi va spiska botga ketdi!" : "✅ Naqd savdo saqlandi va spiska botga ketdi!");
+
+      // Darhol tovarlar spiskasini botga yuboramiz
+      await sendReceiptToBot(cartSnapshot, total, type);
     }
 
     // Qarzga sotish modali
@@ -486,7 +514,7 @@
       document.getElementById("debtModal").classList.add("hidden");
     }
 
-    function saveDebtRecord() {
+    async function saveDebtRecord() {
       const name = document.getElementById("debtorName").value.trim();
       const phone = document.getElementById("debtorPhone").value.trim();
       const amount = Number(document.getElementById("debtorAmount").value);
@@ -498,6 +526,8 @@
       }
 
       const today = getTodayISO();
+      const cartSnapshot = debtFromCart ? cart.map(i => ({ ...i })) : [];
+
       state.debts.unshift({
         id: Date.now(),
         name,
@@ -509,7 +539,6 @@
         paid: false
       });
 
-      // Bugungi savdoga ham "qarz" sifatida yozamiz
       state.sales.unshift({
         id: Date.now() + 1,
         date: today,
@@ -522,11 +551,25 @@
       if (debtFromCart) cart = [];
       closeDebtModal();
       saveState();
-      showToast("📝 Qarz daftarga yozildi!");
+      showToast("📝 Qarz saqlandi va spiska botga yuborildi!");
+
+      // Qarzga olingan tovarlar spiskasini ham botga yuborish
+      const extraInfo = `👤 Mijoz: <b>${name}</b> (${phone})\n⏳ Qaytarish muddati: <b>${dueDate}</b>`;
+      if (cartSnapshot.length > 0) {
+        await sendReceiptToBot(cartSnapshot, amount, "qarz", extraInfo);
+      } else {
+        await sendTelegramMessage(
+          `📝 <b>YANGI QARZ YOZILDI</b>\n` +
+          `👤 Mijoz: <b>${name}</b> (${phone})\n` +
+          `📦 Tovar / Izoh: ${note || "Ko‘rsatilmagan"}\n` +
+          `💰 Summa: <b>${formatMoney(amount)}</b>\n` +
+          `⏳ Qaytarish muddati: <b>${dueDate}</b>`
+        );
+      }
+
       checkAndAutoNotifyDueDebts();
     }
 
-    // Qarzni yopish (to'landi)
     function markDebtPaid(id) {
       const d = state.debts.find(x => x.id === id);
       if (!d) return;
@@ -541,7 +584,6 @@
       saveState();
     }
 
-    // Rasxod va Kirim
     function addExpense() {
       const reason = document.getElementById("expReason").value.trim();
       const amount = Number(document.getElementById("expAmount").value);
@@ -576,7 +618,6 @@
       showToast("📦 Tovar kirimi saqlandi!");
     }
 
-    // Katalogga yangi tovar qo'shish
     function addNewProduct() {
       const name = document.getElementById("newProdName").value.trim();
       const price = Number(document.getElementById("newProdPrice").value);
@@ -593,7 +634,6 @@
       saveState();
     }
 
-    // Telegram Botga xabar yuborish funksiyasi
     async function sendTelegramMessage(text) {
       if (!state.botToken || !state.chatId) return false;
       try {
@@ -613,7 +653,6 @@
       }
     }
 
-    // Qarz muddati kelganlarni tekshirish va BOTGA AVTOMATIK YUBORISH
     async function checkAndAutoNotifyDueDebts() {
       const today = getTodayISO();
       const dueDebts = state.debts.filter(d => !d.paid && d.dueDate <= today);
@@ -633,7 +672,6 @@
         badge.classList.add("hidden");
       }
 
-      // Telegram botga avtomatik ogohlantirish (kuniga 1 marta har bir qarzdor uchun)
       if (!state.botToken || !state.chatId) return;
       for (const d of dueDebts) {
         const logKey = `${d.id}_${today}`;
@@ -654,7 +692,6 @@
       }
     }
 
-    // Kunlik Aniq Hisobotni Botga Yuborish
     async function sendDailyReport(isAuto = false) {
       if (!state.botToken || !state.chatId) {
         if (!isAuto) {
@@ -704,10 +741,8 @@
 
       const btn = document.getElementById("btnReport");
       btn.disabled = true;
-      btn.opacity = 0.6;
       const sent = await sendTelegramMessage(reportText);
       btn.disabled = false;
-      btn.opacity = 1;
 
       if (sent) {
         showToast("✈️ Kunlik hisobot Telegram botga yuborildi!");
@@ -716,7 +751,6 @@
       }
     }
 
-    // Bot sozlamalari
     function saveBotSettings() {
       state.botToken = document.getElementById("botTokenInput").value.trim();
       state.chatId = document.getElementById("chatIdInput").value.trim();
@@ -741,7 +775,6 @@
       showToast("🔄 Yangi kun ochildi!");
     }
 
-    // Zaxira nusxa (Backup)
     function exportBackup() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
@@ -766,12 +799,10 @@
       reader.readAsText(file);
     }
 
-    // Barcha UI qismlarini yangilash
     function renderAll() {
       const today = getTodayISO();
       document.getElementById("todayDateLabel").textContent = `Bugungi sana: ${today}`;
 
-      // Statistika
       const todaySales = state.sales.filter(s => s.date === today);
       const totalSavdo = todaySales.reduce((a, b) => a + b.amount, 0);
       const clickSavdo = todaySales.filter(s => s.type === "click").reduce((a, b) => a + b.amount, 0);
@@ -786,7 +817,6 @@
       renderProducts();
       renderCart();
 
-      // Qarzlar ro'yxati
       const activeDebts = state.debts.filter(d => !d.paid);
       const totalDebtSum = activeDebts.reduce((a, b) => a + b.amount, 0);
       document.getElementById("totalActiveDebt").textContent = formatMoney(totalDebtSum);
@@ -819,7 +849,6 @@
         }).join("");
       }
 
-      // Rasxod va Kirimlar tarixi
       const finList = document.getElementById("financeHistoryList");
       const todayExp = state.expenses.filter(e => e.date === today).map(e => ({ ...e, kind: "exp" }));
       const todayInc = state.incomes.filter(i => i.date === today).map(i => ({ ...i, kind: "inc" }));
@@ -842,7 +871,6 @@
           `).join("")
         : `<p class="text-xs text-slate-400 text-center py-4">Bugun rasxod yoki kirim kiritilmagan.</p>`;
 
-      // Sozlamalar: Bot va Katalog
       document.getElementById("botTokenInput").value = state.botToken || "";
       document.getElementById("chatIdInput").value = state.chatId || "";
 
@@ -856,7 +884,6 @@
         </div>
       `).join("");
 
-      // Bugungi savdo cheklari
       document.getElementById("salesHistoryList").innerHTML = todaySales.length
         ? todaySales.map(s => `
             <div class="py-2 flex items-center justify-between gap-2">
@@ -871,10 +898,8 @@
         : `<p class="text-slate-400 text-center py-3">Bugun hali savdo qilinmadi.</p>`;
     }
 
-    // Ilova ishga tushganda
     renderAll();
     checkAndAutoNotifyDueDebts();
-    // Har 5 daqiqada qarz muddatini avtomatik tekshirib turadi
     setInterval(checkAndAutoNotifyDueDebts, 300000);
   </script>
 </body>
