@@ -11,23 +11,23 @@ jobs:
       - name: Kodi yuklab olish
         uses: actions/checkout@v4
 
-      - name: Node.js va Java o'rnatish
+      - name: Node.js 20 o'rnatish
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Java 17 o'rnatish
+      - name: Java 21 o'rnatish
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Capacitor loyihasini tayyorlash
         run: |
           mkdir -p www
           cp admin.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Xozmag Admin" "uz.xozmag.admin" --web-dir www
           npx cap add android
           npx cap sync android
@@ -42,7 +42,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Tayyor APK ni yuklash (Artifact)
+      - name: Tayyor APK ni yuklash
         uses: actions/upload-artifact@v4
         with:
           name: Xozmag-Admin-APK
