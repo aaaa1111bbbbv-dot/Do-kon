@@ -4,97 +4,175 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>XOZMAG ADMIN — Obuna Boshqaruvi</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #090d16; color: #f8fafc; }
-    .tap-btn:active { transform: scale(0.97); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #090d16;
+      color: #f8fafc;
+      padding-bottom: 60px;
+      user-select: none;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    
+    /* Lock Screen */
+    .lock-overlay {
+      position: fixed; inset: 0; background: #030712; z-index: 999;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .lock-card {
+      background: #111827; border: 1px solid #1f2937; border-radius: 22px;
+      width: 100%; max-width: 360px; padding: 24px; text-align: center;
+    }
+    .lock-icon {
+      width: 56px; height: 56px; background: rgba(99, 102, 241, 0.15); color: #818cf8;
+      border-radius: 16px; display: flex; align-items: center; justify-content: center;
+      font-size: 26px; margin: 0 auto 14px;
+    }
+
+    /* Header */
+    header {
+      background: #111827; border-bottom: 1px solid #1f2937;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .header-inner {
+      max-width: 640px; margin: 0 auto; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .badge-admin {
+      background: #4f46e5; color: #fff; font-size: 10px; font-weight: 800;
+      padding: 3px 7px; border-radius: 6px; margin-right: 6px;
+    }
+
+    /* Cards & Inputs */
+    .card {
+      background: #111827; border: 1px solid #1f2937; border-radius: 18px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    label { display: block; font-size: 11px; color: #9ca3af; margin-bottom: 4px; margin-top: 8px; }
+    input {
+      width: 100%; background: #1f2937; border: 1px solid #374151; color: #fff;
+      border-radius: 12px; padding: 11px 13px; font-size: 14px; outline: none; margin-bottom: 8px;
+    }
+    input:focus { border-color: #6366f1; }
+
+    /* Buttons */
+    button { cursor: pointer; border: none; font-family: inherit; transition: transform 0.1s; }
+    button:active { transform: scale(0.97); }
+    .btn-primary {
+      width: 100%; background: #4f46e5; color: #fff; font-weight: 700;
+      padding: 12px; border-radius: 12px; font-size: 14px; margin-top: 4px;
+    }
+    .btn-success {
+      width: 100%; background: #059669; color: #fff; font-weight: 700;
+      padding: 13px; border-radius: 12px; font-size: 14px; margin-top: 8px;
+    }
+    .btn-sm {
+      background: #1f2937; border: 1px solid #374151; color: #e5e7eb;
+      font-size: 12px; font-weight: 600; padding: 7px 11px; border-radius: 10px;
+    }
+    .days-row { display: flex; gap: 8px; margin: 6px 0 8px; }
+    .days-row button { flex: 1; background: #1f2937; color: #d1d5db; padding: 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+
+    /* Store List Items */
+    .store-item {
+      background: #1f2937; border-radius: 14px; padding: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 8px; border: 1px solid #374151;
+    }
+    .store-active { border-color: rgba(16, 185, 129, 0.5); }
+    .store-stopped { border-color: rgba(244, 63, 94, 0.5); }
+    .status-pill {
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; margin-left: 6px;
+    }
+    .pill-on { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .pill-off { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+    .btn-stop { background: #e11d48; color: #fff; font-size: 12px; font-weight: 700; padding: 8px 12px; border-radius: 10px; }
+    .btn-start { background: #059669; color: #fff; font-size: 12px; font-weight: 700; padding: 8px 12px; border-radius: 10px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      background: #fff; color: #090d16; font-size: 12px; font-weight: 700;
+      padding: 10px 18px; border-radius: 99px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 1000;
+    }
   </style>
 </head>
-<body class="pb-16 select-none">
+<body>
 
   <!-- Admin Kirish Ekrani (Kod: Alisa) -->
-  <div id="adminLock" class="fixed inset-0 bg-slate-950 z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
-      <div class="w-14 h-14 bg-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center text-2xl mx-auto">🛡️</div>
-      <div>
-        <h2 class="text-white font-bold text-lg">XOZMAG ADMIN PANEL</h2>
-        <p class="text-slate-400 text-xs mt-1">Obunalarni boshqarish uchun parolni kiriting</p>
-      </div>
-      <input id="adminPassInput" type="password" placeholder="Admin paroli..." class="w-full bg-slate-800 text-white text-center text-lg font-bold rounded-xl px-4 py-3 outline-none border border-slate-700 focus:border-indigo-500" />
-      <p id="adminLockErr" class="hidden text-rose-400 text-xs font-semibold">❌ Parol noto‘g‘ri!</p>
-      <button onclick="unlockAdmin()" class="tap-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm">Kirish</button>
+  <div id="adminLock" class="lock-overlay">
+    <div class="lock-card">
+      <div class="lock-icon">🛡️</div>
+      <h2 style="font-size:18px; font-weight:800;">XOZMAG ADMIN PANEL</h2>
+      <p style="font-size:12px; color:#9ca3af; margin: 6px 0 16px;">Obunalarni boshqarish uchun parolni kiriting</p>
+      <input id="adminPassInput" type="password" placeholder="Parolni kiriting..." style="text-align:center; font-size:16px; font-weight:700;" />
+      <p id="adminLockErr" class="hidden" style="color:#fb7185; font-size:12px; font-weight:600; margin-bottom:10px;">❌ Parol noto‘g‘ri!</p>
+      <button onclick="unlockAdmin()" class="btn-primary">Kirish</button>
     </div>
   </div>
 
   <!-- Yuqori Panel -->
-  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
-    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
+  <header>
+    <div class="header-inner">
       <div>
-        <h1 class="font-bold text-base flex items-center gap-2">
-          <span class="bg-indigo-600 text-white text-[10px] font-black px-2 py-0.5 rounded">ADMIN</span>
+        <div style="font-weight:800; font-size:15px; display:flex; align-items:center;">
+          <span class="badge-admin">ADMIN</span>
           <span>Obuna Boshqaruvi</span>
-        </h1>
-        <p class="text-[11px] text-slate-400 mt-0.5">Do‘kon ilovalarini yoqish va to‘xtatish</p>
+        </div>
+        <div style="font-size:11px; color:#9ca3af; margin-top:2px;">Do‘kon ilovalarini yoqish va to‘xtatish</div>
       </div>
-      <button onclick="loadSubsFromGitHub()" class="tap-btn bg-slate-800 border border-slate-700 text-xs font-bold px-3 py-2 rounded-xl text-slate-200">🔄 Yangilash</button>
+      <button onclick="loadSubsFromGitHub()" class="btn-sm">🔄 Yangilash</button>
     </div>
   </header>
 
-  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+  <div class="container">
 
     <!-- GitHub Ulanish Sozlamalari -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-indigo-400">🔗 GitHub Baza Sozlamalari</h2>
-        <button onclick="toggleConfig()" class="text-xs text-slate-400 underline">Ko‘rsatish / Yashirish</button>
+    <div class="card">
+      <div class="card-title">
+        <span style="color:#818cf8;">🔗 GitHub Baza Sozlamalari</span>
+        <button onclick="toggleConfig()" class="btn-sm" style="font-size:11px; padding:4px 8px;">Yashirish / Ochish</button>
       </div>
-      <div id="ghConfigBox" class="space-y-2.5">
-        <input id="ghOwner" type="text" placeholder="GitHub Username (Masalan: dilshod99)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
-        <input id="ghRepo" type="text" placeholder="Repository nomi (Masalan: xozmag)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
-        <input id="ghToken" type="password" placeholder="GitHub Personal Access Token (ghp_...)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
-        <button onclick="saveGhConfig()" class="tap-btn w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-xs">Sozlamani Saqlash va Ulanish</button>
+      <div id="ghConfigBox">
+        <input id="ghOwner" type="text" placeholder="GitHub Username (Masalan: dilshod99)" />
+        <input id="ghRepo" type="text" placeholder="Repository nomi (Masalan: xozmag)" />
+        <input id="ghToken" type="password" placeholder="GitHub Token (ghp_...)" />
+        <button onclick="saveGhConfig()" class="btn-primary">Sozlamani Saqlash va Ulanish</button>
       </div>
     </div>
 
     <!-- Yangi Do'kon / Obuna Qo'shish -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-sm font-bold text-emerald-400">➕ Do‘kon Obunasini Ochish / Yangilash</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div>
-          <label class="text-[11px] text-slate-400">Do‘kon ID (index.html dagi STORE_ID)</label>
-          <input id="storeIdInput" type="text" value="xozmag_1" placeholder="Masalan: xozmag_1" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
-        </div>
-        <div>
-          <label class="text-[11px] text-slate-400">Do‘kon nomi / Egasi</label>
-          <input id="storeNameInput" type="text" placeholder="Masalan: Anvar Xozmag" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
-        </div>
+    <div class="card">
+      <div class="card-title" style="color:#34d399;">➕ Do‘kon Obunasini Ochish / Yangilash</div>
+      <label>Do‘kon ID (index.html dagi STORE_ID)</label>
+      <input id="storeIdInput" type="text" value="xozmag_1" placeholder="Masalan: xozmag_1" />
+      <label>Do‘kon nomi / Egasi</label>
+      <input id="storeNameInput" type="text" placeholder="Masalan: Anvar Xozmag" />
+      <label>Obuna tugash sanasi</label>
+      <input id="storeExpiresInput" type="date" />
+      <div class="days-row">
+        <button onclick="setDaysAhead(30)">+30 kun</button>
+        <button onclick="setDaysAhead(90)">+3 oy</button>
+        <button onclick="setDaysAhead(365)">+1 yil</button>
       </div>
-      <div>
-        <label class="text-[11px] text-slate-400">Obuna tugash sanasi</label>
-        <input id="storeExpiresInput" type="date" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
-      </div>
-      <div class="flex gap-2">
-        <button onclick="setDaysAhead(30)" class="bg-slate-800 text-xs px-3 py-1.5 rounded-lg text-slate-300">+30 kun</button>
-        <button onclick="setDaysAhead(90)" class="bg-slate-800 text-xs px-3 py-1.5 rounded-lg text-slate-300">+3 oy</button>
-        <button onclick="setDaysAhead(365)" class="bg-slate-800 text-xs px-3 py-1.5 rounded-lg text-slate-300">+1 yil</button>
-      </div>
-      <button onclick="activateStoreSub()" class="tap-btn w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">
-        ✅ Obunani Yoqish va Saqlash
-      </button>
+      <button onclick="activateStoreSub()" class="btn-success">✅ Obunani Yoqish va Saqlash</button>
     </div>
 
-    <!-- Faol va To'xtatilgan Do'konlar Ro'yxati -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-sm font-bold text-white">🏪 Barcha Do‘konlar Ro‘yxati</h2>
-      <div id="storesList" class="space-y-2.5">
-        <p class="text-xs text-slate-500 text-center py-4">Avval GitHub sozlamalarini kiriting.</p>
+    <!-- Do'konlar Ro'yxati -->
+    <div class="card">
+      <div class="card-title">🏪 Barcha Do‘konlar Ro‘yxati</div>
+      <div id="storesList">
+        <p style="font-size:12px; color:#6b7280; text-align:center; padding:16px 0;">Avval GitHub sozlamalarini kiriting.</p>
       </div>
     </div>
 
-  </main>
+  </div>
 
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-white text-slate-950 text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity z-50"></div>
+  <div id="toast"></div>
 
   <script>
     const ADMIN_PASS = "Alisa";
@@ -105,8 +183,8 @@
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
-      el.classList.remove("opacity-0");
-      setTimeout(() => el.classList.add("opacity-0"), 2500);
+      el.style.opacity = "1";
+      setTimeout(() => { el.style.opacity = "0"; }, 2500);
     }
 
     function unlockAdmin() {
@@ -119,6 +197,10 @@
         document.getElementById("adminLockErr").classList.remove("hidden");
       }
     }
+
+    document.getElementById("adminPassInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") unlockAdmin();
+    });
 
     if (localStorage.getItem("xozmag_admin_unlocked") === "true") {
       document.getElementById("adminLock").classList.add("hidden");
@@ -225,7 +307,7 @@
       const list = document.getElementById("storesList");
       const keys = Object.keys(subsData);
       if (!keys.length) {
-        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Hozircha do‘konlar qo‘shilmagan.</p>`;
+        list.innerHTML = `<p style="font-size:12px; color:#6b7280; text-align:center; padding:16px 0;">Hozircha do‘konlar qo‘shilmagan.</p>`;
         return;
       }
       const today = new Date().toISOString().slice(0, 10);
@@ -234,21 +316,21 @@
         const isExpired = s.expires < today;
         const isWorking = s.active && !isExpired;
         return `
-          <div class="bg-slate-800/80 border ${isWorking ? 'border-emerald-500/40' : 'border-rose-500/40'} rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="store-item ${isWorking ? 'store-active' : 'store-stopped'}">
             <div>
-              <div class="font-bold text-sm text-white flex items-center gap-2">
+              <div style="font-weight:700; font-size:14px; display:flex; align-items:center;">
                 <span>${s.name}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded font-bold ${isWorking ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
+                <span class="status-pill ${isWorking ? 'pill-on' : 'pill-off'}">
                   ${isWorking ? 'FAOL' : 'TO‘XTATILGAN'}
                 </span>
               </div>
-              <div class="text-xs text-slate-400 mt-0.5">ID: <b class="text-slate-200">${id}</b> | Muddat: <b class="text-amber-400">${s.expires}</b></div>
+              <div style="font-size:12px; color:#9ca3af; margin-top:4px;">ID: <b style="color:#e5e7eb;">${id}</b> | Muddat: <b style="color:#fbbf24;">${s.expires}</b></div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="toggleStoreActive('${id}')" class="tap-btn ${s.active ? 'bg-rose-600' : 'bg-emerald-600'} text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button onclick="toggleStoreActive('${id}')" class="${s.active ? 'btn-stop' : 'btn-start'}">
                 ${s.active ? 'To‘xtatish' : 'Yoqish'}
               </button>
-              <button onclick="deleteStore('${id}')" class="text-slate-500 hover:text-rose-400 text-xs px-1.5">✕</button>
+              <button onclick="deleteStore('${id}')" style="background:none; color:#6b7280; font-size:14px; padding:4px;">✕</button>
             </div>
           </div>
         `;
