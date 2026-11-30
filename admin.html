@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XOZMAG ADMIN — Obuna Boshqaruvi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #090d16; color: #f8fafc; }
+    .tap-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body class="pb-16 select-none">
+
+  <!-- Admin Kirish Ekrani (Kod: Alisa) -->
+  <div id="adminLock" class="fixed inset-0 bg-slate-950 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 bg-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center text-2xl mx-auto">🛡️</div>
+      <div>
+        <h2 class="text-white font-bold text-lg">XOZMAG ADMIN PANEL</h2>
+        <p class="text-slate-400 text-xs mt-1">Obunalarni boshqarish uchun parolni kiriting</p>
+      </div>
+      <input id="adminPassInput" type="password" placeholder="Admin paroli..." class="w-full bg-slate-800 text-white text-center text-lg font-bold rounded-xl px-4 py-3 outline-none border border-slate-700 focus:border-indigo-500" />
+      <p id="adminLockErr" class="hidden text-rose-400 text-xs font-semibold">❌ Parol noto‘g‘ri!</p>
+      <button onclick="unlockAdmin()" class="tap-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm">Kirish</button>
+    </div>
+  </div>
+
+  <!-- Yuqori Panel -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div>
+        <h1 class="font-bold text-base flex items-center gap-2">
+          <span class="bg-indigo-600 text-white text-[10px] font-black px-2 py-0.5 rounded">ADMIN</span>
+          <span>Obuna Boshqaruvi</span>
+        </h1>
+        <p class="text-[11px] text-slate-400 mt-0.5">Do‘kon ilovalarini yoqish va to‘xtatish</p>
+      </div>
+      <button onclick="loadSubsFromGitHub()" class="tap-btn bg-slate-800 border border-slate-700 text-xs font-bold px-3 py-2 rounded-xl text-slate-200">🔄 Yangilash</button>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- GitHub Ulanish Sozlamalari -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-indigo-400">🔗 GitHub Baza Sozlamalari</h2>
+        <button onclick="toggleConfig()" class="text-xs text-slate-400 underline">Ko‘rsatish / Yashirish</button>
+      </div>
+      <div id="ghConfigBox" class="space-y-2.5">
+        <input id="ghOwner" type="text" placeholder="GitHub Username (Masalan: dilshod99)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
+        <input id="ghRepo" type="text" placeholder="Repository nomi (Masalan: xozmag)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
+        <input id="ghToken" type="password" placeholder="GitHub Personal Access Token (ghp_...)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
+        <button onclick="saveGhConfig()" class="tap-btn w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-xs">Sozlamani Saqlash va Ulanish</button>
+      </div>
+    </div>
+
+    <!-- Yangi Do'kon / Obuna Qo'shish -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-bold text-emerald-400">➕ Do‘kon Obunasini Ochish / Yangilash</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] text-slate-400">Do‘kon ID (index.html dagi STORE_ID)</label>
+          <input id="storeIdInput" type="text" value="xozmag_1" placeholder="Masalan: xozmag_1" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400">Do‘kon nomi / Egasi</label>
+          <input id="storeNameInput" type="text" placeholder="Masalan: Anvar Xozmag" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] text-slate-400">Obuna tugash sanasi</label>
+        <input id="storeExpiresInput" type="date" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="setDaysAhead(30)" class="bg-slate-800 text-xs px-3 py-1.5 rounded-lg text-slate-300">+30 kun</button>
+        <button onclick="setDaysAhead(90)" class="bg-slate-800 text-xs px-3 py-1.5 rounded-lg text-slate-300">+3 oy</button>
+        <button onclick="setDaysAhead(365)" class="bg-slate-800 text-xs px-3 py-1.5 rounded-lg text-slate-300">+1 yil</button>
+      </div>
+      <button onclick="activateStoreSub()" class="tap-btn w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">
+        ✅ Obunani Yoqish va Saqlash
+      </button>
+    </div>
+
+    <!-- Faol va To'xtatilgan Do'konlar Ro'yxati -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-bold text-white">🏪 Barcha Do‘konlar Ro‘yxati</h2>
+      <div id="storesList" class="space-y-2.5">
+        <p class="text-xs text-slate-500 text-center py-4">Avval GitHub sozlamalarini kiriting.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-white text-slate-950 text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity z-50"></div>
+
+  <script>
+    const ADMIN_PASS = "Alisa";
+    let ghConfig = JSON.parse(localStorage.getItem("xozmag_admin_gh")) || { owner: "", repo: "xozmag", token: "" };
+    let subsData = {};
+    let fileSha = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      setTimeout(() => el.classList.add("opacity-0"), 2500);
+    }
+
+    function unlockAdmin() {
+      const val = document.getElementById("adminPassInput").value.trim();
+      if (val.toLowerCase() === ADMIN_PASS.toLowerCase()) {
+        localStorage.setItem("xozmag_admin_unlocked", "true");
+        document.getElementById("adminLock").classList.add("hidden");
+        loadSubsFromGitHub();
+      } else {
+        document.getElementById("adminLockErr").classList.remove("hidden");
+      }
+    }
+
+    if (localStorage.getItem("xozmag_admin_unlocked") === "true") {
+      document.getElementById("adminLock").classList.add("hidden");
+    }
+
+    function toggleConfig() {
+      document.getElementById("ghConfigBox").classList.toggle("hidden");
+    }
+
+    function setDaysAhead(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      document.getElementById("storeExpiresInput").value = d.toISOString().slice(0, 10);
+    }
+    setDaysAhead(30);
+
+    function saveGhConfig() {
+      ghConfig.owner = document.getElementById("ghOwner").value.trim();
+      ghConfig.repo = document.getElementById("ghRepo").value.trim();
+      ghConfig.token = document.getElementById("ghToken").value.trim();
+      localStorage.setItem("xozmag_admin_gh", JSON.stringify(ghConfig));
+      showToast("✅ GitHub sozlamalari saqlandi!");
+      loadSubsFromGitHub();
+    }
+
+    async function loadSubsFromGitHub() {
+      document.getElementById("ghOwner").value = ghConfig.owner;
+      document.getElementById("ghRepo").value = ghConfig.repo;
+      document.getElementById("ghToken").value = ghConfig.token;
+
+      if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
+      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/subs.json`;
+      try {
+        const res = await fetch(url + "?t=" + Date.now(), {
+          headers: { Authorization: `token ${ghConfig.token}`, Accept: "application/vnd.github.v3+json" }
+        });
+        if (res.status === 404) {
+          subsData = {};
+          fileSha = null;
+          renderStores();
+          return;
+        }
+        const data = await res.json();
+        fileSha = data.sha;
+        const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
+        subsData = JSON.parse(decoded || "{}");
+        renderStores();
+      } catch (e) {
+        showToast("❌ GitHub bilan ulanishda xatolik!");
+      }
+    }
+
+    async function pushSubsToGitHub() {
+      if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+        return showToast("⚠️ Avval GitHub Token va Username kiriting!");
+      }
+      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/subs.json`;
+      const contentEncoded = btoa(unescape(encodeURIComponent(JSON.stringify(subsData, null, 2))));
+      const body = { message: "Update subscription status", content: contentEncoded };
+      if (fileSha) body.sha = fileSha;
+
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          Authorization: `token ${ghConfig.token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (res.ok) {
+        const result = await res.json();
+        fileSha = result.content.sha;
+        renderStores();
+        showToast("✅ GitHub bazasida yangilandi!");
+      } else {
+        showToast("❌ Saqlashda xatolik! Token ruxsatini tekshiring.");
+      }
+    }
+
+    async function activateStoreSub() {
+      const id = document.getElementById("storeIdInput").value.trim();
+      const name = document.getElementById("storeNameInput").value.trim() || id;
+      const expires = document.getElementById("storeExpiresInput").value;
+      if (!id || !expires) return showToast("Do‘kon ID va sanani kiriting!");
+
+      subsData[id] = { name, active: true, expires };
+      await pushSubsToGitHub();
+    }
+
+    async function toggleStoreActive(id) {
+      if (!subsData[id]) return;
+      subsData[id].active = !subsData[id].active;
+      await pushSubsToGitHub();
+    }
+
+    async function deleteStore(id) {
+      if (!confirm(`${id} ni o‘chirasizmi?`)) return;
+      delete subsData[id];
+      await pushSubsToGitHub();
+    }
+
+    function renderStores() {
+      const list = document.getElementById("storesList");
+      const keys = Object.keys(subsData);
+      if (!keys.length) {
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Hozircha do‘konlar qo‘shilmagan.</p>`;
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      list.innerHTML = keys.map(id => {
+        const s = subsData[id];
+        const isExpired = s.expires < today;
+        const isWorking = s.active && !isExpired;
+        return `
+          <div class="bg-slate-800/80 border ${isWorking ? 'border-emerald-500/40' : 'border-rose-500/40'} rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-white flex items-center gap-2">
+                <span>${s.name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded font-bold ${isWorking ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
+                  ${isWorking ? 'FAOL' : 'TO‘XTATILGAN'}
+                </span>
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">ID: <b class="text-slate-200">${id}</b> | Muddat: <b class="text-amber-400">${s.expires}</b></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="toggleStoreActive('${id}')" class="tap-btn ${s.active ? 'bg-rose-600' : 'bg-emerald-600'} text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                ${s.active ? 'To‘xtatish' : 'Yoqish'}
+              </button>
+              <button onclick="deleteStore('${id}')" class="text-slate-500 hover:text-rose-400 text-xs px-1.5">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    if (ghConfig.token) loadSubsFromGitHub();
+  </script>
+</body>
+</html>
