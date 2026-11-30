@@ -1,0 +1,49 @@
+name: Build Xozmag Admin APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodi yuklab olish
+        uses: actions/checkout@v4
+
+      - name: Node.js va Java o'rnatish
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Java 17 o'rnatish
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Capacitor loyihasini tayyorlash
+        run: |
+          mkdir -p www
+          cp admin.html www/index.html
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Xozmag Admin" "uz.xozmag.admin" --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Internet ruxsatini qo'shish
+        run: |
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
+
+      - name: Debug APK yig'ish
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Tayyor APK ni yuklash (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xozmag-Admin-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
