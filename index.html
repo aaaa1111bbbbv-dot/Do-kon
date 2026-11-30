@@ -14,6 +14,39 @@
 </head>
 <body class="pb-24 select-none">
 
+  <!-- BIRINCHI KIRISH UCHUN HIMOYA OYNASI (KOD: Alisa) -->
+  <div id="lockScreen" class="fixed inset-0 bg-slate-950 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 bg-amber-500/15 text-amber-400 rounded-2xl flex items-center justify-center text-2xl mx-auto">🔒</div>
+      <div>
+        <h2 class="text-white font-bold text-lg">XOZMAG POS</h2>
+        <p class="text-slate-400 text-xs mt-1">Ilovani faollashtirish uchun maxsus kodni kiriting (bir marta so‘raladi)</p>
+      </div>
+      <input id="accessCodeInput" type="password" placeholder="Kirish kodini kiriting..." class="w-full bg-slate-800 text-white text-center text-lg font-bold rounded-xl px-4 py-3 outline-none border border-slate-700 focus:border-amber-500" />
+      <p id="lockError" class="hidden text-rose-400 text-xs font-semibold">❌ Kod noto‘g‘ri! Qaytadan urinib ko‘ring.</p>
+      <button onclick="unlockApp()" class="tap-btn w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">
+        Tasdiqlash va Kirish
+      </button>
+    </div>
+  </div>
+
+  <!-- OBUNA TO'XTATILGAN YOKI MUDDATI TUGAGAN OYNA -->
+  <div id="subBlockedScreen" class="hidden fixed inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-rose-500/40 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 bg-rose-500/20 text-rose-400 rounded-2xl flex items-center justify-center text-2xl mx-auto">⛔</div>
+      <h2 class="text-white font-bold text-lg">Obuna Faol Emas</h2>
+      <p id="subBlockReason" class="text-slate-300 text-xs leading-relaxed">
+        Ushbu do‘kon uchun ilova obunasi to‘xtatilgan yoki muddati tugagan. Obunani faollashtirish uchun administratorga murojaat qiling.
+      </p>
+      <div class="bg-slate-800 rounded-xl p-3 text-xs text-slate-400">
+        Do‘kon ID: <b id="displayStoreId" class="text-amber-400">xozmag_1</b>
+      </div>
+      <button onclick="verifySubscription()" class="tap-btn w-full bg-amber-500 text-slate-950 font-bold py-3 rounded-xl text-sm">
+        🔄 Qayta tekshirish
+      </button>
+    </div>
+  </div>
+
   <!-- Yuqori Panel -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -67,18 +100,15 @@
 
     <!-- 1. KASSA (SAVDO) BO'LIMI -->
     <section id="tab-pos" class="space-y-4">
-      <!-- Qidiruv va Tezkor Summa -->
       <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
         <div class="flex gap-2">
           <input id="productSearch" oninput="renderProducts()" type="text" placeholder="🔍 Tovar qidirish (masalan: Sement, Kley)..." class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
           <button onclick="openCustomItemModal()" class="tap-btn bg-slate-800 text-white text-xs font-bold px-3.5 rounded-xl shrink-0">+ Boshqa</button>
         </div>
-
-        <!-- Tovarlar Tugmalari -->
         <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-0.5"></div>
       </div>
 
-      <!-- Savat (Chek) -->
+      <!-- Savat -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <h2 class="font-bold text-sm text-slate-800">🛒 Savat (Tovar ustiga bosing — soni oshadi)</h2>
@@ -96,21 +126,15 @@
           </div>
 
           <div class="grid grid-cols-3 gap-2">
-            <button onclick="checkout('naqd')" class="tap-btn bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">
-              💵 Naqd
-            </button>
-            <button onclick="checkout('click')" class="tap-btn bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">
-              💳 Click / Karta
-            </button>
-            <button onclick="openDebtCheckoutModal()" class="tap-btn bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">
-              📝 Qarzga
-            </button>
+            <button onclick="checkout('naqd')" class="tap-btn bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">💵 Naqd</button>
+            <button onclick="checkout('click')" class="tap-btn bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">💳 Click / Karta</button>
+            <button onclick="openDebtCheckoutModal()" class="tap-btn bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 rounded-xl text-xs sm:text-sm shadow-sm">📝 Qarzga</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. QARZ DAFTARI BO'LIMI -->
+    <!-- 2. QARZ DAFTARI -->
     <section id="tab-debts" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
         <div class="flex items-center justify-between mb-3">
@@ -120,17 +144,16 @@
           </div>
           <button onclick="openDirectDebtModal()" class="tap-btn bg-amber-500 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl">+ Yangi Qarz</button>
         </div>
-
         <div id="debtList" class="space-y-2.5"></div>
       </div>
     </section>
 
-    <!-- 3. RASXOD VA KIRIM BO'LIMI -->
+    <!-- 3. RASXOD VA KIRIM -->
     <section id="tab-finance" class="hidden space-y-4">
       <div class="grid sm:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
           <h2 class="font-bold text-sm text-rose-600">➖ Rasxod (Xarajat) kiritish</h2>
-          <input id="expReason" type="text" placeholder="Nima uchun? (Masalan: Obed, Yo‘l kira)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <input id="expReason" type="text" placeholder="Nima uchun? (Obed, Yo‘l kira)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
           <input id="expAmount" type="number" placeholder="Summa (so‘m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
           <button onclick="addExpense()" class="tap-btn w-full bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">Rasxodni saqlash</button>
         </div>
@@ -149,46 +172,42 @@
       </div>
     </section>
 
-    <!-- 4. TOVARLAR BAZASI VA BOT SOZLAMALARI -->
+    <!-- 4. SOZLAMALAR -->
     <section id="tab-settings" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <h2 class="font-bold text-base text-slate-800">🤖 Telegram Bot Sozlamalari</h2>
-        <p class="text-xs text-slate-500">Har bir savdo spiskasi (cheki), kunlik hisobot va qarz eslatmalari avtomatik shu botga boradi.</p>
         <div>
-          <label class="text-xs font-semibold text-slate-600">Bot Token (BotFather dan olingan)</label>
-          <input id="botTokenInput" type="text" placeholder="Masalan: 7123456789:AAH..." class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <label class="text-xs font-semibold text-slate-600">Bot Token</label>
+          <input id="botTokenInput" type="text" placeholder="7123456789:AAH..." class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
         </div>
         <div>
-          <label class="text-xs font-semibold text-slate-600">Chat ID (O‘zingiz yoki guruh ID si)</label>
-          <input id="chatIdInput" type="text" placeholder="Masalan: 987654321" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <label class="text-xs font-semibold text-slate-600">Chat ID</label>
+          <input id="chatIdInput" type="text" placeholder="987654321" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
         </div>
         <div class="flex gap-2">
-          <button onclick="saveBotSettings()" class="tap-btn flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Sozlamani Saqlash</button>
+          <button onclick="saveBotSettings()" class="tap-btn flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Saqlash</button>
           <button onclick="testBotConnection()" class="tap-btn bg-sky-100 text-sky-700 font-bold px-4 py-2.5 rounded-xl text-sm">Tekshirish</button>
         </div>
       </div>
 
-      <!-- Xozmag Tovarlar Katalogini Boshqarish -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <h2 class="font-bold text-base text-slate-800">🛠️ Xozmag Tovarlarini Qo‘shish / Tahrirlash</h2>
+        <h2 class="font-bold text-base text-slate-800">🛠️ Tovarlar Katalogi</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="newProdName" type="text" placeholder="Tovar nomi (Masalan: Sement 50kg)" class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm outline-none" />
+          <input id="newProdName" type="text" placeholder="Tovar nomi" class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm outline-none" />
           <input id="newProdPrice" type="number" placeholder="Narxi (so‘m)" class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm outline-none" />
-          <button onclick="addNewProduct()" class="tap-btn bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">+ Tovar Qo‘shish</button>
+          <button onclick="addNewProduct()" class="tap-btn bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">+ Qo‘shish</button>
         </div>
         <div id="manageProductList" class="divide-y divide-slate-100 max-h-60 overflow-y-auto pt-2"></div>
       </div>
 
-      <!-- Bugungi Savdolar Tarixi va Zaxira (Backup) -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="font-bold text-base text-slate-800">🧾 Bugungi Savdo Cheklari</h2>
-          <button onclick="resetTodaySales()" class="text-xs text-rose-600 font-semibold">Yangi kunni boshlash</button>
+          <button onclick="resetTodaySales()" class="text-xs text-rose-600 font-semibold">Yangi kun</button>
         </div>
         <div id="salesHistoryList" class="divide-y divide-slate-100 max-h-60 overflow-y-auto text-xs"></div>
-
         <div class="border-t border-slate-200 pt-3 flex gap-2">
-          <button onclick="exportBackup()" class="tap-btn flex-1 bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs">⬇️ Bazani Yuklab Olish</button>
+          <button onclick="exportBackup()" class="tap-btn flex-1 bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs">⬇️ Bazani Yuklash</button>
           <label class="tap-btn flex-1 bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs text-center cursor-pointer">
             ⬆️ Bazani Tiklash
             <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
@@ -196,39 +215,34 @@
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- Pastki Navigatsiya Menyusi -->
+  <!-- Pastki Navigatsiya -->
   <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg">
     <div class="max-w-4xl mx-auto grid grid-cols-4 text-center py-1.5">
       <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn text-amber-600 font-bold flex flex-col items-center py-1 text-xs">
-        <span class="text-lg">🛒</span>
-        <span>Kassa</span>
+        <span class="text-lg">🛒</span><span>Kassa</span>
       </button>
       <button onclick="switchTab('debts')" id="nav-debts" class="nav-btn text-slate-500 font-medium flex flex-col items-center py-1 text-xs relative">
-        <span class="text-lg">📒</span>
-        <span>Qarzlar</span>
+        <span class="text-lg">📒</span><span>Qarzlar</span>
         <span id="debtBadge" class="hidden absolute top-0.5 right-6 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
       </button>
       <button onclick="switchTab('finance')" id="nav-finance" class="nav-btn text-slate-500 font-medium flex flex-col items-center py-1 text-xs">
-        <span class="text-lg">💸</span>
-        <span>Rasxod/Kirim</span>
+        <span class="text-lg">💸</span><span>Rasxod/Kirim</span>
       </button>
       <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn text-slate-500 font-medium flex flex-col items-center py-1 text-xs">
-        <span class="text-lg">⚙️</span>
-        <span>Sozlama</span>
+        <span class="text-lg">⚙️</span><span>Sozlama</span>
       </button>
     </div>
   </nav>
 
-  <!-- MODAL: Qarzga Rasmiylashtirish -->
-  <div id="debtModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+  <!-- MODAL: Qarz -->
+  <div id="debtModal" class="hidden fixed inset-0 bg-slate-900/60 z-40 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
       <h3 class="font-bold text-base text-slate-900">📝 Qarzga yozish</h3>
       <div>
-        <label class="text-xs font-semibold text-slate-600">Qarz oluvchining Ism-Familiyasi *</label>
-        <input id="debtorName" type="text" placeholder="Masalan: Karimov Sardor" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        <label class="text-xs font-semibold text-slate-600">Ism-Familiya *</label>
+        <input id="debtorName" type="text" placeholder="Karimov Sardor" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
       </div>
       <div>
         <label class="text-xs font-semibold text-slate-600">Telefon raqami *</label>
@@ -240,36 +254,91 @@
       </div>
       <div>
         <label class="text-xs font-semibold text-slate-600">Olgan tovarlari / Izoh</label>
-        <input id="debtorNote" type="text" placeholder="Masalan: 2 qop sement, samorez" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        <input id="debtorNote" type="text" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-600">Qaytarish sanasi (Muddat) *</label>
+        <label class="text-xs font-semibold text-slate-600">Qaytarish sanasi *</label>
         <input id="debtorDueDate" type="date" class="w-full mt-1 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
       </div>
       <div class="flex gap-2 pt-2">
         <button onclick="closeDebtModal()" class="flex-1 bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm">Bekor qilish</button>
-        <button onclick="saveDebtRecord()" class="flex-1 bg-amber-500 text-slate-950 font-bold py-2.5 rounded-xl text-sm">Qarzni Saqlash</button>
+        <button onclick="saveDebtRecord()" class="flex-1 bg-amber-500 text-slate-950 font-bold py-2.5 rounded-xl text-sm">Saqlash</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Ro'yxatda yo'q tezkor tovar -->
-  <div id="customItemModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+  <!-- MODAL: Boshqa tovar -->
+  <div id="customItemModal" class="hidden fixed inset-0 bg-slate-900/60 z-40 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
       <h3 class="font-bold text-base text-slate-900">➕ Boshqa tovar qo‘shish</h3>
-      <input id="customName" type="text" placeholder="Tovar nomi (Masalan: Shlang 10m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+      <input id="customName" type="text" placeholder="Tovar nomi" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
       <input id="customPrice" type="number" placeholder="Narxi (so‘m)" class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
       <div class="flex gap-2 pt-1">
         <button onclick="document.getElementById('customItemModal').classList.add('hidden')" class="flex-1 bg-slate-200 font-bold py-2.5 rounded-xl text-sm">Yopish</button>
-        <button onclick="addCustomItemToCart()" class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Savatga qo‘shish</button>
+        <button onclick="addCustomItemToCart()" class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Qo‘shish</button>
       </div>
     </div>
   </div>
 
-  <!-- Bildirishnoma (Toast) -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
   <script>
+    // 1. BIRINCHI KIRISH KODI (Alisa)
+    const ACCESS_CODE = "Alisa";
+
+    // 2. OBUNA TEKSHIRUVI SOZLAMALARI (GitHub'dagi subs.json manzilingizni yozing)
+    const STORE_ID = "xozmag_1"; // Har bir mijoz do'koni uchun alohida ID (masalan: xozmag_1, xozmag_2)
+    const SUBS_JSON_URL = "https://raw.githubusercontent.com/SIZNING_USERNAME/xozmag/main/subs.json";
+
+    function checkLockStatus() {
+      if (localStorage.getItem("xozmag_unlocked_v1") === "true") {
+        document.getElementById("lockScreen").classList.add("hidden");
+      }
+    }
+
+    function unlockApp() {
+      const val = document.getElementById("accessCodeInput").value.trim();
+      if (val.toLowerCase() === ACCESS_CODE.toLowerCase()) {
+        localStorage.setItem("xozmag_unlocked_v1", "true");
+        document.getElementById("lockScreen").classList.add("hidden");
+        showToast("✅ Ilova faollashtirildi!");
+        verifySubscription();
+      } else {
+        document.getElementById("lockError").classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("accessCodeInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") unlockApp();
+    });
+
+    // Admin paneldan obunani tekshirish
+    async function verifySubscription() {
+      document.getElementById("displayStoreId").textContent = STORE_ID;
+      if (SUBS_JSON_URL.includes("SIZNING_USERNAME")) return; // Hali ulanmagan bo'lsa bloklamay turadi
+      try {
+        const res = await fetch(SUBS_JSON_URL + "?t=" + Date.now());
+        if (!res.ok) return;
+        const subs = await res.json();
+        const store = subs[STORE_ID];
+        const today = getTodayISO();
+
+        if (!store || store.active !== true || (store.expires && store.expires < today)) {
+          document.getElementById("subBlockedScreen").classList.remove("hidden");
+          if (store && store.expires && store.expires < today) {
+            document.getElementById("subBlockReason").textContent = `Obuna muddati (${store.expires}) tugagan. Davom ettirish uchun to‘lov qiling.`;
+          }
+        } else {
+          document.getElementById("subBlockedScreen").classList.add("hidden");
+        }
+      } catch (e) {
+        // Internet uzilgan paytda do'kon to'xtab qolmasligi uchun
+      }
+    }
+
+    checkLockStatus();
+    verifySubscription();
+
     const DEFAULT_PRODUCTS = [
       { id: 1, name: "Sement 50kg", price: 42000 },
       { id: 2, name: "Kraska 3kg", price: 65000 },
@@ -342,12 +411,10 @@
       const q = document.getElementById("productSearch").value.toLowerCase().trim();
       const grid = document.getElementById("productGrid");
       const filtered = state.products.filter(p => p.name.toLowerCase().includes(q));
-
       if (!filtered.length) {
         grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-4">Tovar topilmadi</p>`;
         return;
       }
-
       grid.innerHTML = filtered.map(p => {
         const inCart = cart.find(c => c.id === p.id);
         const badge = inCart ? `<span class="bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">${inCart.qty}x</span>` : "";
@@ -367,11 +434,8 @@
       const prod = state.products.find(p => p.id === productId);
       if (!prod) return;
       const existing = cart.find(c => c.id === productId);
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
-      }
+      if (existing) existing.qty += 1;
+      else cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
       renderCart();
       renderProducts();
     }
@@ -433,16 +497,11 @@
       totalEl.textContent = formatMoney(total);
     }
 
-    // Mijoz olgan tovarlar spiskasini (chekini) avtomatik Telegram botga yuborish
     async function sendReceiptToBot(itemsSnapshot, totalAmount, paymentType, extraInfo = "") {
       if (!state.botToken || !state.chatId || !itemsSnapshot.length) return;
       const today = getTodayISO();
       const timeNow = new Date().toTimeString().slice(0, 5);
-
-      const typeLabel =
-        paymentType === "naqd" ? "💵 Naqd pul" :
-        paymentType === "click" ? "💳 Click / Karta" :
-        "📝 Qarzga";
+      const typeLabel = paymentType === "naqd" ? "💵 Naqd pul" : paymentType === "click" ? "💳 Click / Karta" : "📝 Qarzga";
 
       const lines = itemsSnapshot.map((item, index) => {
         const rowSum = item.price * item.qty;
@@ -462,7 +521,6 @@
       await sendTelegramMessage(receiptMsg);
     }
 
-    // Naqd yoki Click savdo
     async function checkout(type) {
       if (!cart.length) return showToast("Avval savatga tovar qo‘shing!");
       const cartSnapshot = cart.map(i => ({ ...i }));
@@ -473,7 +531,7 @@
         id: Date.now(),
         date: getTodayISO(),
         time: new Date().toTimeString().slice(0, 5),
-        type: type,
+        type,
         amount: total,
         items: itemsText
       });
@@ -481,12 +539,9 @@
       cart = [];
       saveState();
       showToast(type === "click" ? "✅ Click savdo saqlandi va spiska botga ketdi!" : "✅ Naqd savdo saqlandi va spiska botga ketdi!");
-
-      // Darhol tovarlar spiskasini botga yuboramiz
       await sendReceiptToBot(cartSnapshot, total, type);
     }
 
-    // Qarzga sotish modali
     function openDebtCheckoutModal() {
       if (!cart.length) return showToast("Avval savatga tovar qo‘shing!");
       debtFromCart = true;
@@ -521,24 +576,12 @@
       const note = document.getElementById("debtorNote").value.trim();
       const dueDate = document.getElementById("debtorDueDate").value;
 
-      if (!name || !phone || amount <= 0 || !dueDate) {
-        return showToast("Ism, telefon, summa va sanani kiriting!");
-      }
+      if (!name || !phone || amount <= 0 || !dueDate) return showToast("Barcha maydonlarni to‘ldiring!");
 
       const today = getTodayISO();
       const cartSnapshot = debtFromCart ? cart.map(i => ({ ...i })) : [];
 
-      state.debts.unshift({
-        id: Date.now(),
-        name,
-        phone,
-        amount,
-        note,
-        createdDate: today,
-        dueDate,
-        paid: false
-      });
-
+      state.debts.unshift({ id: Date.now(), name, phone, amount, note, createdDate: today, dueDate, paid: false });
       state.sales.unshift({
         id: Date.now() + 1,
         date: today,
@@ -553,20 +596,14 @@
       saveState();
       showToast("📝 Qarz saqlandi va spiska botga yuborildi!");
 
-      // Qarzga olingan tovarlar spiskasini ham botga yuborish
       const extraInfo = `👤 Mijoz: <b>${name}</b> (${phone})\n⏳ Qaytarish muddati: <b>${dueDate}</b>`;
       if (cartSnapshot.length > 0) {
         await sendReceiptToBot(cartSnapshot, amount, "qarz", extraInfo);
       } else {
         await sendTelegramMessage(
-          `📝 <b>YANGI QARZ YOZILDI</b>\n` +
-          `👤 Mijoz: <b>${name}</b> (${phone})\n` +
-          `📦 Tovar / Izoh: ${note || "Ko‘rsatilmagan"}\n` +
-          `💰 Summa: <b>${formatMoney(amount)}</b>\n` +
-          `⏳ Qaytarish muddati: <b>${dueDate}</b>`
+          `📝 <b>YANGI QARZ YOZILDI</b>\n👤 Mijoz: <b>${name}</b> (${phone})\n📦 Izoh: ${note || "Ko‘rsatilmagan"}\n💰 Summa: <b>${formatMoney(amount)}</b>\n⏳ Muddat: <b>${dueDate}</b>`
         );
       }
-
       checkAndAutoNotifyDueDebts();
     }
 
@@ -576,7 +613,7 @@
       d.paid = true;
       d.paidDate = getTodayISO();
       saveState();
-      showToast("✅ Qarz uzildi deb belgilandi!");
+      showToast("✅ Qarz uzildi!");
     }
 
     function deleteDebt(id) {
@@ -588,13 +625,7 @@
       const reason = document.getElementById("expReason").value.trim();
       const amount = Number(document.getElementById("expAmount").value);
       if (!reason || amount <= 0) return showToast("Sabab va summani kiriting!");
-      state.expenses.unshift({
-        id: Date.now(),
-        date: getTodayISO(),
-        time: new Date().toTimeString().slice(0, 5),
-        reason,
-        amount
-      });
+      state.expenses.unshift({ id: Date.now(), date: getTodayISO(), time: new Date().toTimeString().slice(0, 5), reason, amount });
       document.getElementById("expReason").value = "";
       document.getElementById("expAmount").value = "";
       saveState();
@@ -605,13 +636,7 @@
       const note = document.getElementById("incNote").value.trim();
       const amount = Number(document.getElementById("incAmount").value);
       if (!note || amount <= 0) return showToast("Tovar nomi va summani kiriting!");
-      state.incomes.unshift({
-        id: Date.now(),
-        date: getTodayISO(),
-        time: new Date().toTimeString().slice(0, 5),
-        note,
-        amount
-      });
+      state.incomes.unshift({ id: Date.now(), date: getTodayISO(), time: new Date().toTimeString().slice(0, 5), note, amount });
       document.getElementById("incNote").value = "";
       document.getElementById("incAmount").value = "";
       saveState();
@@ -626,7 +651,7 @@
       document.getElementById("newProdName").value = "";
       document.getElementById("newProdPrice").value = "";
       saveState();
-      showToast("✅ Tovar katalogga qo‘shildi!");
+      showToast("✅ Tovar qo‘shildi!");
     }
 
     function deleteProduct(id) {
@@ -640,11 +665,7 @@
         const res = await fetch(`https://api.telegram.org/bot${state.botToken}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: state.chatId,
-            text: text,
-            parse_mode: "HTML"
-          })
+          body: JSON.stringify({ chat_id: state.chatId, text, parse_mode: "HTML" })
         });
         const data = await res.json();
         return data.ok === true;
@@ -664,9 +685,7 @@
         banner.classList.remove("hidden");
         badge.classList.remove("hidden");
         badge.textContent = dueDebts.length;
-        bannerText.innerHTML = dueDebts.map(d =>
-          `• <b>${d.name}</b> (${d.phone}) — <b>${formatMoney(d.amount)}</b> (Muddat: ${d.dueDate})`
-        ).join("<br>");
+        bannerText.innerHTML = dueDebts.map(d => `• <b>${d.name}</b> (${d.phone}) — <b>${formatMoney(d.amount)}</b> (Muddat: ${d.dueDate})`).join("<br>");
       } else {
         banner.classList.add("hidden");
         badge.classList.add("hidden");
@@ -678,11 +697,7 @@
         if (!state.notifiedLog[logKey]) {
           const msg =
             `⚠️ <b>QARZ QAYTARISH MUDDATI KELDI!</b>\n\n` +
-            `👤 <b>Mijoz:</b> ${d.name}\n` +
-            `📞 <b>Telefon:</b> ${d.phone}\n` +
-            `💰 <b>Qarz summasi:</b> ${formatMoney(d.amount)}\n` +
-            `📦 <b>Olgan tovari:</b> ${d.note || "Ko‘rsatilmagan"}\n` +
-            `📅 <b>Qaytarish sanasi:</b> ${d.dueDate}`;
+            `👤 <b>Mijoz:</b> ${d.name}\n📞 <b>Telefon:</b> ${d.phone}\n💰 <b>Summa:</b> ${formatMoney(d.amount)}\n📦 <b>Tovar:</b> ${d.note || "-"}\n📅 <b>Muddat:</b> ${d.dueDate}`;
           const ok = await sendTelegramMessage(msg);
           if (ok) {
             state.notifiedLog[logKey] = true;
@@ -711,62 +726,41 @@
       const clickSum = todaySales.filter(s => s.type === "click").reduce((a, b) => a + b.amount, 0);
       const qarzSum = todaySales.filter(s => s.type === "qarz").reduce((a, b) => a + b.amount, 0);
       const totalSavdo = naqdSum + clickSum + qarzSum;
-
       const totalRasxod = todayExpenses.reduce((a, b) => a + b.amount, 0);
       const totalKirim = todayIncomes.reduce((a, b) => a + b.amount, 0);
       const sofNaqdKassa = naqdSum - totalRasxod;
 
-      let expenseLines = todayExpenses.length
-        ? todayExpenses.map(e => `  • ${e.reason}: -${formatMoney(e.amount)}`).join("\n")
-        : "  • Yo‘q";
-
-      let debtLines = todayNewDebts.length
-        ? todayNewDebts.map(d => `  • ${d.name} (${d.phone}) — ${formatMoney(d.amount)} [Muddat: ${d.dueDate}]`).join("\n")
-        : "  • Yo‘q";
+      let expenseLines = todayExpenses.length ? todayExpenses.map(e => `  • ${e.reason}: -${formatMoney(e.amount)}`).join("\n") : "  • Yo‘q";
+      let debtLines = todayNewDebts.length ? todayNewDebts.map(d => `  • ${d.name} (${d.phone}) — ${formatMoney(d.amount)} [${d.dueDate}]`).join("\n") : "  • Yo‘q";
 
       const reportText =
-        `📊 <b>XOZMAG KUNLIK HISOBOT (${today})</b>\n` +
-        `━━━━━━━━━━━━━━━━━━━━\n` +
-        `💰 <b>Jami Savdo:</b> ${formatMoney(totalSavdo)}\n` +
-        `   💵 Naqd savdo: ${formatMoney(naqdSum)}\n` +
-        `   💳 Click / Karta: ${formatMoney(clickSum)}\n` +
-        `   📝 Qarzga savdo: ${formatMoney(qarzSum)}\n\n` +
-        `➖ <b>Jami Rasxod:</b> ${formatMoney(totalRasxod)}\n` +
-        `${expenseLines}\n\n` +
-        `📦 <b>Tovar Kirimi (Yuk):</b> ${formatMoney(totalKirim)}\n\n` +
-        `📒 <b>Bugun Qarz Olganlar:</b>\n` +
-        `${debtLines}\n` +
-        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `📊 <b>XOZMAG KUNLIK HISOBOT (${today})</b>\n━━━━━━━━━━━━━━━━━━━━\n` +
+        `💰 <b>Jami Savdo:</b> ${formatMoney(totalSavdo)}\n   💵 Naqd: ${formatMoney(naqdSum)}\n   💳 Click: ${formatMoney(clickSum)}\n   📝 Qarzga: ${formatMoney(qarzSum)}\n\n` +
+        `➖ <b>Jami Rasxod:</b> ${formatMoney(totalRasxod)}\n${expenseLines}\n\n` +
+        `📦 <b>Tovar Kirimi:</b> ${formatMoney(totalKirim)}\n\n` +
+        `📒 <b>Bugun Qarz Olganlar:</b>\n${debtLines}\n━━━━━━━━━━━━━━━━━━━━\n` +
         `🏦 <b>Kassadagi Sof Naqd Pul:</b> <b>${formatMoney(sofNaqdKassa)}</b>`;
 
-      const btn = document.getElementById("btnReport");
-      btn.disabled = true;
       const sent = await sendTelegramMessage(reportText);
-      btn.disabled = false;
-
-      if (sent) {
-        showToast("✈️ Kunlik hisobot Telegram botga yuborildi!");
-      } else {
-        showToast("❌ Xatolik! Token yoki Chat ID ni tekshiring.");
-      }
+      showToast(sent ? "✈️ Kunlik hisobot yuborildi!" : "❌ Xatolik! Token/Chat ID ni tekshiring.");
     }
 
     function saveBotSettings() {
       state.botToken = document.getElementById("botTokenInput").value.trim();
       state.chatId = document.getElementById("chatIdInput").value.trim();
       saveState();
-      showToast("✅ Bot sozlamalari saqlandi!");
+      showToast("✅ Saqlandi!");
       checkAndAutoNotifyDueDebts();
     }
 
     async function testBotConnection() {
       saveBotSettings();
-      const ok = await sendTelegramMessage("✅ <b>Xozmag Kassa ilovasi botga muvaffaqiyatli ulandi!</b>");
-      showToast(ok ? "✅ Botga test xabari bordi!" : "❌ Ulanmadi! Token/ID xato.");
+      const ok = await sendTelegramMessage("✅ <b>Xozmag Kassa ilovasi ulandi!</b>");
+      showToast(ok ? "✅ Test xabari bordi!" : "❌ Ulanmadi!");
     }
 
     function resetTodaySales() {
-      if (!confirm("Bugungi savdo va rasxodlarni tozalab yangi kun boshlaysizmi? (Qarzlar saqlanib qoladi)")) return;
+      if (!confirm("Bugungi savdo va rasxodlarni tozalab yangi kun boshlaysizmi?")) return;
       const today = getTodayISO();
       state.sales = state.sales.filter(s => s.date !== today);
       state.expenses = state.expenses.filter(e => e.date !== today);
@@ -791,9 +785,9 @@
         try {
           state = JSON.parse(e.target.result);
           saveState();
-          showToast("✅ Baza muvaffaqiyatli tiklandi!");
+          showToast("✅ Baza tiklandi!");
         } catch {
-          showToast("❌ Fayl noto‘g‘ri!");
+          showToast("❌ Fayl xato!");
         }
       };
       reader.readAsText(file);
@@ -802,100 +796,79 @@
     function renderAll() {
       const today = getTodayISO();
       document.getElementById("todayDateLabel").textContent = `Bugungi sana: ${today}`;
-
       const todaySales = state.sales.filter(s => s.date === today);
-      const totalSavdo = todaySales.reduce((a, b) => a + b.amount, 0);
-      const clickSavdo = todaySales.filter(s => s.type === "click").reduce((a, b) => a + b.amount, 0);
-      const qarzSavdo = todaySales.filter(s => s.type === "qarz").reduce((a, b) => a + b.amount, 0);
-      const totalRasxod = state.expenses.filter(e => e.date === today).reduce((a, b) => a + b.amount, 0);
 
-      document.getElementById("statTotalSales").textContent = formatShortMoney(totalSavdo);
-      document.getElementById("statClickSales").textContent = formatShortMoney(clickSavdo);
-      document.getElementById("statDebtSales").textContent = formatShortMoney(qarzSavdo);
-      document.getElementById("statExpense").textContent = formatShortMoney(totalRasxod);
+      document.getElementById("statTotalSales").textContent = formatShortMoney(todaySales.reduce((a, b) => a + b.amount, 0));
+      document.getElementById("statClickSales").textContent = formatShortMoney(todaySales.filter(s => s.type === "click").reduce((a, b) => a + b.amount, 0));
+      document.getElementById("statDebtSales").textContent = formatShortMoney(todaySales.filter(s => s.type === "qarz").reduce((a, b) => a + b.amount, 0));
+      document.getElementById("statExpense").textContent = formatShortMoney(state.expenses.filter(e => e.date === today).reduce((a, b) => a + b.amount, 0));
 
       renderProducts();
       renderCart();
 
       const activeDebts = state.debts.filter(d => !d.paid);
-      const totalDebtSum = activeDebts.reduce((a, b) => a + b.amount, 0);
-      document.getElementById("totalActiveDebt").textContent = formatMoney(totalDebtSum);
+      document.getElementById("totalActiveDebt").textContent = formatMoney(activeDebts.reduce((a, b) => a + b.amount, 0));
 
       const debtList = document.getElementById("debtList");
-      if (!state.debts.length) {
-        debtList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Hozircha qarzlar yo‘q.</p>`;
-      } else {
-        debtList.innerHTML = state.debts.map(d => {
-          const isOverdue = !d.paid && d.dueDate <= today;
-          return `
-            <div class="border ${d.paid ? 'border-slate-200 bg-slate-50 opacity-60' : isOverdue ? 'border-rose-400 bg-rose-50/60' : 'border-slate-200 bg-white'} rounded-xl p-3 flex items-start justify-between gap-2">
-              <div class="space-y-0.5">
-                <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                  <span>${d.name}</span>
-                  ${isOverdue ? '<span class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded">MUDDAT KELDI</span>' : ''}
-                  ${d.paid ? '<span class="bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded">TO‘LANDI</span>' : ''}
-                </div>
-                <div class="text-xs text-slate-600">📞 <a href="tel:${d.phone}" class="underline font-medium">${d.phone}</a></div>
-                <div class="text-xs text-slate-500">📦 ${d.note || "Tovar"}</div>
-                <div class="text-xs font-semibold ${isOverdue ? 'text-rose-700' : 'text-slate-600'}">📅 Qaytarish sanasi: ${d.dueDate}</div>
+      debtList.innerHTML = state.debts.length ? state.debts.map(d => {
+        const isOverdue = !d.paid && d.dueDate <= today;
+        return `
+          <div class="border ${d.paid ? 'border-slate-200 bg-slate-50 opacity-60' : isOverdue ? 'border-rose-400 bg-rose-50/60' : 'border-slate-200 bg-white'} rounded-xl p-3 flex items-start justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                <span>${d.name}</span>
+                ${isOverdue ? '<span class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded">MUDDAT KELDI</span>' : ''}
+                ${d.paid ? '<span class="bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded">TO‘LANDI</span>' : ''}
               </div>
-              <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
-                <div class="font-black text-sm text-slate-900">${formatMoney(d.amount)}</div>
-                ${!d.paid ? `<button onclick="markDebtPaid(${d.id})" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Uzildi ✓</button>` : ''}
-                <button onclick="deleteDebt(${d.id})" class="text-[11px] text-slate-400 hover:text-rose-600">O‘chirish</button>
-              </div>
+              <div class="text-xs text-slate-600">📞 <a href="tel:${d.phone}" class="underline font-medium">${d.phone}</a></div>
+              <div class="text-xs text-slate-500">📦 ${d.note || "Tovar"}</div>
+              <div class="text-xs font-semibold ${isOverdue ? 'text-rose-700' : 'text-slate-600'}">📅 Muddat: ${d.dueDate}</div>
             </div>
-          `;
-        }).join("");
-      }
+            <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
+              <div class="font-black text-sm text-slate-900">${formatMoney(d.amount)}</div>
+              ${!d.paid ? `<button onclick="markDebtPaid(${d.id})" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Uzildi ✓</button>` : ''}
+              <button onclick="deleteDebt(${d.id})" class="text-[11px] text-slate-400 hover:text-rose-600">O‘chirish</button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<p class="text-xs text-slate-400 text-center py-6">Hozircha qarzlar yo‘q.</p>`;
 
       const finList = document.getElementById("financeHistoryList");
-      const todayExp = state.expenses.filter(e => e.date === today).map(e => ({ ...e, kind: "exp" }));
-      const todayInc = state.incomes.filter(i => i.date === today).map(i => ({ ...i, kind: "inc" }));
-      const combined = [...todayExp, ...todayInc].sort((a, b) => b.id - a.id);
+      const combined = [
+        ...state.expenses.filter(e => e.date === today).map(e => ({ ...e, kind: "exp" })),
+        ...state.incomes.filter(i => i.date === today).map(i => ({ ...i, kind: "inc" }))
+      ].sort((a, b) => b.id - a.id);
 
-      finList.innerHTML = combined.length
-        ? combined.map(item => `
-            <div class="py-2 flex items-center justify-between">
-              <div>
-                <span class="text-xs font-bold ${item.kind === 'exp' ? 'text-rose-600' : 'text-indigo-600'}">
-                  ${item.kind === 'exp' ? '➖ Rasxod:' : '📦 Kirim:'}
-                </span>
-                <span class="text-xs text-slate-700">${item.reason || item.note}</span>
-                <span class="text-[10px] text-slate-400 ml-1">(${item.time})</span>
-              </div>
-              <span class="text-xs font-bold ${item.kind === 'exp' ? 'text-rose-600' : 'text-indigo-600'}">
-                ${item.kind === 'exp' ? '-' : '+'}${formatMoney(item.amount)}
-              </span>
-            </div>
-          `).join("")
-        : `<p class="text-xs text-slate-400 text-center py-4">Bugun rasxod yoki kirim kiritilmagan.</p>`;
+      finList.innerHTML = combined.length ? combined.map(item => `
+        <div class="py-2 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold ${item.kind === 'exp' ? 'text-rose-600' : 'text-indigo-600'}">${item.kind === 'exp' ? '➖ Rasxod:' : '📦 Kirim:'}</span>
+            <span class="text-xs text-slate-700">${item.reason || item.note}</span>
+            <span class="text-[10px] text-slate-400 ml-1">(${item.time})</span>
+          </div>
+          <span class="text-xs font-bold ${item.kind === 'exp' ? 'text-rose-600' : 'text-indigo-600'}">${item.kind === 'exp' ? '-' : '+'}${formatMoney(item.amount)}</span>
+        </div>
+      `).join("") : `<p class="text-xs text-slate-400 text-center py-4">Bugun rasxod yoki kirim kiritilmagan.</p>`;
 
       document.getElementById("botTokenInput").value = state.botToken || "";
       document.getElementById("chatIdInput").value = state.chatId || "";
-
       document.getElementById("manageProductList").innerHTML = state.products.map(p => `
         <div class="py-2 flex items-center justify-between text-xs">
-          <div>
-            <span class="font-bold text-slate-800">${p.name}</span>
-            <span class="text-slate-500 ml-2">${formatMoney(p.price)}</span>
-          </div>
+          <div><span class="font-bold text-slate-800">${p.name}</span> <span class="text-slate-500 ml-2">${formatMoney(p.price)}</span></div>
           <button onclick="deleteProduct(${p.id})" class="text-rose-500 font-semibold">O‘chirish</button>
         </div>
       `).join("");
 
-      document.getElementById("salesHistoryList").innerHTML = todaySales.length
-        ? todaySales.map(s => `
-            <div class="py-2 flex items-center justify-between gap-2">
-              <div>
-                <span class="font-bold uppercase text-[10px] px-1.5 py-0.5 rounded ${s.type === 'naqd' ? 'bg-emerald-100 text-emerald-700' : s.type === 'click' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}">${s.type}</span>
-                <span class="text-slate-700 ml-1">${s.items}</span>
-                <span class="text-slate-400">(${s.time})</span>
-              </div>
-              <span class="font-bold text-slate-900 shrink-0">${formatMoney(s.amount)}</span>
-            </div>
-          `).join("")
-        : `<p class="text-slate-400 text-center py-3">Bugun hali savdo qilinmadi.</p>`;
+      document.getElementById("salesHistoryList").innerHTML = todaySales.length ? todaySales.map(s => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div>
+            <span class="font-bold uppercase text-[10px] px-1.5 py-0.5 rounded ${s.type === 'naqd' ? 'bg-emerald-100 text-emerald-700' : s.type === 'click' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}">${s.type}</span>
+            <span class="text-slate-700 ml-1">${s.items}</span>
+            <span class="text-slate-400">(${s.time})</span>
+          </div>
+          <span class="font-bold text-slate-900 shrink-0">${formatMoney(s.amount)}</span>
+        </div>
+      `).join("") : `<p class="text-slate-400 text-center py-3">Bugun hali savdo qilinmadi.</p>`;
     }
 
     renderAll();
